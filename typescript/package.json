@@ -7,7 +7,8 @@
   "exports": {
     ".": "./dist/client.js",
     "./hono": "./dist/hono.js",
-    "./agent-tools": "./dist/agent-tools.js"
+    "./agent-tools": "./dist/agent-tools.js",
+    "./code-projections": "./dist/code-projections.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
