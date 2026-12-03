@@ -32,3 +32,11 @@ Trabaja SOLO en agntia-ciberseguridad. Antes de programar audita ramas y código
 ### Empaquetado y rollback
 
 Construir el paquete declarativo con `npm pack ./integration/agente-module --ignore-scripts`. En el macroturno de verificación, instalar el tarball en un consumidor temporal e importar `@agntia-install/agntia-ciberseguridad`. Para revertir el ensayo, quitar la dependencia y restaurar el lockfile desde el punto de partida del consumidor. Los artefactos de servicio usan sus mecanismos nativos. La huella SHA-256 identifica bytes y requiere cotejo con procedencia fiable antes de instalar.
+
+## Macroturno de verificación · 2026-12-03
+
+- **GO condicionado.** SDK defensivo: 10 pruebas pasaron y 2 se omitieron en la suite TS, empaquetado determinista e importación aprobados. Wheel instalado y contrato Python/TS local aprobado.
+- Base de campaña en GitHub: `4882c5923fd36c1b443c43312869d922660e2e2b`.
+- Evidencia común: Empaquetado npm del módulo declarativo, instalación offline en un consumidor temporal, importación ESM, estados deshabilitados, huellas reproducibles con ficheros sintéticos, rechazo de entradas inválidas y retirada del paquete comprobados.
+- Pendiente: Integrar solo la superficie defensiva revisada. Validar autoridad, aislamiento y procedencia en el host. Sin ejecución autónoma de operaciones.
+- La calificación corresponde al alcance indicado. La integración con el registro y las autorizaciones de agente queda pendiente. Sin cambios de estado en el host, conectores reales ni despliegue.
