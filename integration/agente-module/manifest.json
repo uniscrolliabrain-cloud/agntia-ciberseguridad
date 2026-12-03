@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "agntia-ciberseguridad",
+  "domain": "ciberseguridad",
+  "version": "0.1.0",
+  "kind": "service",
+  "state": "DECLARED",
+  "enabled": false,
+  "artifacts": [
+    {
+      "ecosystem": "npm",
+      "package": "@agntia/ciberseguridad",
+      "sourceDirectory": "typescript"
+    },
+    {
+      "ecosystem": "python",
+      "package": "agntia-ciberseguridad",
+      "sourceDirectory": "."
+    }
+  ],
+  "sopReferences": [
+    "docs/README.md"
+  ],
+  "capabilitySources": [
+    "agntia_ciberseguridad/install.py",
+    "agntia_ciberseguridad/host_bridge.py",
+    "typescript/package.json"
+  ],
+  "capabilities": [
+    {
+      "id": "assets.read",
+      "state": "DECLARED",
+      "enabled": false
+    },
+    {
+      "id": "findings.read",
+      "state": "DECLARED",
+      "enabled": false
+    },
+    {
+      "id": "jobs.read",
+      "state": "DECLARED",
+      "enabled": false
+    },
+    {
+      "id": "notes.propose",
+      "state": "DECLARED",
+      "enabled": false
+    }
+  ],
+  "connectors": [
+    {
+      "category": "Inventario defensivo",
+      "state": "DECLARED",
+      "enabled": false
+    }
+  ]
+}
