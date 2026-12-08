@@ -1,0 +1,13 @@
+{
+  "name": "@agntia/quantum-security",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "audit": "node --experimental-strip-types src/cli.ts"
+  }
+}
