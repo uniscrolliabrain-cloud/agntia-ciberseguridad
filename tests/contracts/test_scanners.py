@@ -71,3 +71,29 @@ class ScannerContracts(unittest.TestCase):
             (root/'osv-scalibr/PyPI/all.zip').write_bytes(b'corrupted')
             with self.assertRaises(InvalidReport):verify_cache(root,metadata,utcnow())
             with self.assertRaises(InvalidReport):verify_cache(root,{**metadata,'ecosystems':['..']},utcnow())
+
+    def test_cache_metadata_rejects_missing_timestamp_type_and_duplicate_ecosystems(self):
+        from agntia_ciberseguridad.offline_database import validate_metadata
+        from agntia_ciberseguridad.adapters.common import InvalidReport
+        meta=self.metadata()
+        missing=dict(meta);missing.pop('fetched_at')
+        for bad in (missing,{**meta,'fetched_at':None},{**meta,'fetched_at':'not-a-date'},
+                    {**meta,'sha256':123},{**meta,'ecosystems':['PyPI','PyPI']}):
+            with self.subTest(case=bad):
+                with self.assertRaises(InvalidReport):validate_metadata(bad,utcnow())
+
+    def test_cache_rejects_symlinked_directory_even_when_bytes_match(self):
+        import os
+        from pathlib import Path
+        import tempfile
+        from scripts.create_offline_fixture import create
+        from agntia_ciberseguridad.offline_database import verify_cache
+        from agntia_ciberseguridad.adapters.common import InvalidReport
+        if os.name!='posix':self.skipTest('POSIX cache boundary')
+        with tempfile.TemporaryDirectory() as temporary:
+            base=Path(temporary);root=base/'cache';root.mkdir()
+            metadata=create(root)
+            directory=root/'osv-scalibr'
+            external=base/'external';directory.rename(external)
+            directory.symlink_to(external,target_is_directory=True)
+            with self.assertRaises(InvalidReport):verify_cache(root,metadata,utcnow())
