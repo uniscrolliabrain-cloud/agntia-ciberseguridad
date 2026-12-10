@@ -55,5 +55,8 @@ def normalize(job,result):
         observation=Observation(finding_id=finding_id,relation_id=relation,tenant_id=job['tenant_id'],asset_id=job['asset_id'],
             snapshot_id=job['snapshot_id'],job_id=job['id'],tool=tool,tool_version=version,policy_hash=job['policy_hash'],
             rule_id=rule,cve=cve,cwe=cwe,path=path,start_line=line,component_id=component,severity=severity)
-        normalized[finding_id]=observation.model_dump(mode='json')
+        candidate=observation.model_dump(mode='json')
+        if finding_id in normalized and normalized[finding_id]!=candidate:
+            raise InvalidReport('Conflicting duplicate observation')
+        normalized[finding_id]=candidate
     return list(normalized.values())
