@@ -41,3 +41,18 @@ jobs:
           python scripts/verify_artifact.py --artifact "$artifact" --manifest /tmp/install-manifest.json
       - run: PYTHONPATH=. python scripts/evaluate_agent_gateway.py
       - run: PYTHONPATH=. python scripts/measure_agent_stop.py
+      - name: Checkout pinned public parent for C8 synthetic consumer
+        if: github.event_name == 'push' && github.ref == 'refs/heads/campaign/capability-export-c8' && matrix.python == '3.12'
+        uses: actions/checkout@v4
+        with:
+          repository: uniscrolliabrain-cloud/agente
+          ref: a3def598a81fa249099e3dd7b7308de00fd20ca3
+          path: .c8-parent
+          persist-credentials: false
+          sparse-checkout: |
+            packages/domain/src
+            apps/server/src/engine/security-v2
+            vendor
+      - name: C8 original contract and SDK alpha.2 / alpha.3 synthetic consumer
+        if: github.event_name == 'push' && github.ref == 'refs/heads/campaign/capability-export-c8' && matrix.python == '3.12'
+        run: bash integration/capability-export-c8/verify-consumer.sh .c8-parent
