@@ -10,6 +10,7 @@ git -C "$parent" diff --cached --quiet "$expected" -- packages/domain/src apps/s
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 node --test "$root/integration/capability-export-c8/candidate.test.mjs"
+status=0
 for version in 0.1.0-alpha.2 0.1.0-alpha.3; do
   consumer="$scratch/$version"
   mkdir -p "$consumer/domain" "$consumer/security-v2"
@@ -32,5 +33,6 @@ for version in 0.1.0-alpha.2 0.1.0-alpha.3; do
   # Zod resolution pinned to the original parent pnpm lock (4.6.5).
   npm --prefix "$consumer" install --ignore-scripts --no-audit --no-fund --save-exact zod@4.6.5 "$artifact"
   node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(p.version!==process.argv[2]) process.exit(1); console.log("SDK_VERSION="+p.version)' "$consumer/node_modules/@agntia/ciberseguridad/package.json" "$version"
-  CYBER_C8_SDK_VERSION="$version" node --experimental-strip-types --test "$consumer/consumer.test.mjs"
+  CYBER_C8_SDK_VERSION="$version" node --experimental-transform-types --test "$consumer/consumer.test.mjs" || status=1
 done
+exit "$status"
