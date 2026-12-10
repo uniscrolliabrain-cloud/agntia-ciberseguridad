@@ -1,7 +1,7 @@
 # Production closure — protocolo acumulativo
 Fuente de verdad: [ledger.json](ledger.json), inventario MT02 y gates CP-01–14 existentes.
 Objetivo: hacer operativas y certificables capacidades actuales, no ampliar catálogo indiscriminadamente.
-Cada rama `campaign/production-closure/mtNN` parte del SHA del incremento anterior aceptado.
+Cada rama `campaign/production-closure-mtNN` parte del SHA del incremento anterior aceptado.
 Releer main y ramas relevantes; integrar solo cambios compatibles y revisados.
 No abrir ramas por residual. No tocar /agente, desplegar clientes, cambiar release flags ni fusionar main sin permiso.
 Leer AGENTS.md; no exponer datos/secretos, ejecutar activos no autorizados ni saltar controles.
