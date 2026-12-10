@@ -19,3 +19,6 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
 # No Set-ExecutionPolicy, global installs, secret printing or destructive reset.
 
 } finally { Pop-Location }
+# All mandatory checks above must succeed; the Docker probe is informational.
+# Linux OCI verification is a separate required workflow, not this Windows smoke.
+$global:LASTEXITCODE = 0
