@@ -44,7 +44,7 @@ class PythonTypeScriptTests(unittest.TestCase):
             env={**os.environ,'CYBER_CONTRACT_URL':f'http://127.0.0.1:{port}','CYBER_CONTRACT_TOKEN':fixture.tokens['viewerA'],
                  'CYBER_CONTRACT_ACK_TOKEN':fixture.tokens['reviewerA'],'CYBER_CONTRACT_WRITE_TOKEN':fixture.tokens['analystA'],
                  'CYBER_CONTRACT_JOB':json.dumps(setup.body.model_dump(mode='json'))}
-            result=subprocess.run(['node','--test','--test-isolation=none','typescript/test/client.test.mjs'],cwd=ROOT,env=env,capture_output=True,text=True,timeout=45)
+            result=subprocess.run(['node','--test','typescript/test/client.test.mjs'],cwd=ROOT,env=env,capture_output=True,text=True,timeout=45)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             self.assertIn('pass',result.stdout)
             self.assertNotIn('live Python contract when started by test_python_ts # SKIP',result.stdout)

@@ -56,3 +56,23 @@ jobs:
       - name: C8 original contract and SDK alpha.2 / alpha.3 synthetic consumer
         if: github.event_name == 'push' && (github.ref == 'refs/heads/campaign/capability-export-c8' || startsWith(github.ref, 'refs/heads/campaign/production-closure-mt')) && matrix.python == '3.12'
         run: bash integration/capability-export-c8/verify-consumer.sh .c8-parent
+      - name: Linux read-only preflight
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/campaign/production-closure-mt') && matrix.python == '3.12'
+        run: |
+          bash -n scripts/preflight_linux.sh
+          bash scripts/preflight_linux.sh "$GITHUB_WORKSPACE"
+          bash scripts/preflight_linux.sh /nonexistent-agntia-workspace | grep -Fx workspace_available_kib=UNKNOWN
+      - name: Verify Node 22 compatibility without changing published SDK
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/campaign/production-closure-mt') && matrix.python == '3.12'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - name: SDK and live Python contracts on Node 22
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/campaign/production-closure-mt') && matrix.python == '3.12'
+        run: |
+          node --version
+          npm --prefix typescript ci --ignore-scripts --no-audit --no-fund
+          npm --prefix typescript run build
+          node --test typescript/test/*.test.mjs
+          python -m unittest tests.contracts.test_python_ts tests.contracts.test_agent_sdk_live -v
+          npm --prefix typescript run provenance:check

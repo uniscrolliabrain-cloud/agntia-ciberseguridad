@@ -39,7 +39,7 @@ class AgentSdkLiveTests(unittest.TestCase):
                  'CYBER_AGENT_CONTRACT_REVIEWER_TOKEN':fixture.tokens['reviewerA'],
                  'CYBER_AGENT_CONTRACT_AGENT_TOKEN':os.environ['CYBER_AGENT_A'],
                  'CYBER_AGENT_CONTRACT_ASSET':setup.fixture.asset['id']}
-            result=subprocess.run(['node','--test','--test-isolation=none','typescript/test/agent-contract.test.mjs'],cwd=ROOT,env=env,capture_output=True,text=True,timeout=60)
+            result=subprocess.run(['node','--test','typescript/test/agent-contract.test.mjs'],cwd=ROOT,env=env,capture_output=True,text=True,timeout=60)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             self.assertIn('pass',result.stdout)
             self.assertNotIn('# SKIP',result.stdout)
