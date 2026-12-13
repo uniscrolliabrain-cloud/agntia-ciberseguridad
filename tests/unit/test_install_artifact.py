@@ -7,6 +7,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from agntia_ciberseguridad.install import provenance_digest, verify
 
@@ -58,6 +59,18 @@ class ArtifactTests(unittest.TestCase):
 
     def tearDown(self):
         self.directory.cleanup()
+
+    def test_oversized_artifact_is_rejected_before_hash_or_tar_scan(self):
+        manifest = build_manifest(self.pack)
+        with patch('agntia_ciberseguridad.install.MAX_ARTIFACT_BYTES', 1), \
+             patch('agntia_ciberseguridad.install.sha256_file') as hash_file, \
+             patch('agntia_ciberseguridad.install._scan_tar') as scan_tar:
+            result = verify(self.artifact, manifest, self.provenance)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.failures, ('artifact_size_invalid',))
+        self.assertIsNone(result.digest)
+        hash_file.assert_not_called()
+        scan_tar.assert_not_called()
 
     def test_valid_pack_passes_every_check(self):
         result = verify(self.artifact, build_manifest(self.pack), self.provenance)
