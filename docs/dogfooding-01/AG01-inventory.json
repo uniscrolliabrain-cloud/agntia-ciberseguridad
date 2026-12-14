@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "package": "@agntia/ciberseguridad",
+  "version": "0.1.0-alpha.3",
+  "capabilities": [
+    {
+      "nativeId": null,
+      "proposedId": "security.configuration.evaluate",
+      "semanticAlias": null,
+      "symbol": "evaluateConfiguration",
+      "path": "typescript/src/config-evaluation.ts",
+      "origin": "b7bad61ac8caea8b9539b9d05a8d827c6c7d269d",
+      "python": "agntia_ciberseguridad/config_evaluation.py",
+      "state": "sdk-exported",
+      "effects": "none",
+      "input": "ConfigurationSnapshot",
+      "output": "ConfigurationAssessment",
+      "blocker": "C8 ID and alias not yet ratified; artifact and parity not verified"
+    },
+    {
+      "nativeId": "security.assets.read",
+      "sdkAlias": "cyber_assets_read",
+      "delegationCapability": "assets.read",
+      "semanticAlias": null,
+      "path": "typescript/src/agent-tools.ts",
+      "symbol": "agentTools / CyberClient.governedRead",
+      "state": "sdk-exported",
+      "input": "empty object; host resolves exact resource and one-use delegation",
+      "output": "DelegatedRead",
+      "effects": "consumes delegation",
+      "blocker": "live delegated connection and C8 registration not verified; origin SHA pending"
+    },
+    {
+      "nativeId": "security.findings.read",
+      "sdkAlias": "cyber_findings_read",
+      "delegationCapability": "findings.read",
+      "semanticAlias": null,
+      "path": "typescript/src/agent-tools.ts",
+      "symbol": "agentTools / CyberClient.governedRead",
+      "state": "sdk-exported",
+      "input": "empty object; host resolves exact resource and one-use delegation",
+      "output": "DelegatedRead",
+      "effects": "consumes delegation",
+      "blocker": "live delegated connection and C8 registration not verified; origin SHA pending"
+    },
+    {
+      "nativeId": "security.jobs.read",
+      "sdkAlias": "cyber_jobs_read",
+      "delegationCapability": "jobs.read",
+      "semanticAlias": null,
+      "path": "typescript/src/agent-tools.ts",
+      "symbol": "agentTools / CyberClient.governedRead",
+      "state": "sdk-exported",
+      "input": "empty object; host resolves exact resource and one-use delegation",
+      "output": "DelegatedRead",
+      "effects": "consumes delegation",
+      "blocker": "live delegated connection and C8 registration not verified; origin SHA pending"
+    }
+  ],
+  "testStatus": "NOT_RUN",
+  "artifactDigest": null,
+  "contractDigest": null
+}
