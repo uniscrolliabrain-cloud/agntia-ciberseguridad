@@ -15,7 +15,7 @@
       "effects": "none",
       "input": "ConfigurationSnapshot",
       "output": "ConfigurationAssessment",
-      "blocker": "Proposed native ID exported by child; AG11/12 must reconcile exact registry ID and semantic binding; pack and parity NOT_RUN"
+      "blocker": "Parent registry ID and semantic binding ratification pending; focal parity and packaging PASS"
     },
     {
       "nativeId": "security.assets.read",
@@ -28,7 +28,7 @@
       "input": "empty object; host resolves exact resource and one-use delegation",
       "output": "DelegatedRead",
       "effects": "consumes delegation",
-      "blocker": "Trusted host bridge, artifact pin and live delegation pending; existing native IDs retained"
+      "blocker": "Trusted host bridge, parent pin/registration and live delegation pending; focal package tests PASS"
     },
     {
       "nativeId": "security.findings.read",
@@ -41,7 +41,7 @@
       "input": "empty object; host resolves exact resource and one-use delegation",
       "output": "DelegatedRead",
       "effects": "consumes delegation",
-      "blocker": "Trusted host bridge, artifact pin and live delegation pending; existing native IDs retained"
+      "blocker": "Trusted host bridge, parent pin/registration and live delegation pending; focal package tests PASS"
     },
     {
       "nativeId": "security.jobs.read",
@@ -54,11 +54,11 @@
       "input": "empty object; host resolves exact resource and one-use delegation",
       "output": "DelegatedRead",
       "effects": "consumes delegation",
-      "blocker": "Trusted host bridge, artifact pin and live delegation pending; existing native IDs retained"
+      "blocker": "Trusted host bridge, parent pin/registration and live delegation pending; focal package tests PASS"
     }
   ],
-  "testStatus": "NOT_RUN",
-  "artifactDigest": null,
+  "testStatus": "PASS_FOCAL",
+  "artifactDigest": "2a86ae8bfc9accbdd475f2347ece94aa0147c1355b965c25a4177591e965eb52",
   "contractDigest": null,
   "c8": {
     "subpath": "@agntia/ciberseguridad/capability-package",
@@ -71,6 +71,11 @@
     "workflow": ".github/workflows/dogfooding-ag01.yml",
     "parityCases": 243,
     "consumer": "typescript/scripts/verify-consumer.mjs",
-    "provenance": "generated candidate; checked-in previous baseline must be reconciled before main"
-  }
+    "provenance": "Verified artifact contents and committed exact provenance; final CI gate requires pinned provenance",
+    "artifactExpiresAt": "2026-12-29T11:46:35Z"
+  },
+  "contentDigest": "c673e2f2c1d845854400ea2236e4ff1d1499b7dff1c625f57d3fc8f9c7847a29",
+  "certifiedCodeSha": "748f6a2875d3a2b40faf7addb2df38b4568dcf4d",
+  "ciRun": 49532413297,
+  "artifactId": 16877550273
 }
