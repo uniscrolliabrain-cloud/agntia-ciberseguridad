@@ -1,7 +1,7 @@
 name: AG01 SDK package and parity
 on:
   push:
-    branches: ['campaign/dogfooding-01/ag01']
+    branches: ['campaign/dogfooding-01/ag01', 'campaign/dogfooding-02/ag01']
     paths: ['typescript/**', 'agntia_ciberseguridad/config_evaluation.py', '.github/workflows/dogfooding-ag01.yml']
   workflow_dispatch:
 permissions:
