@@ -62,5 +62,5 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       throw Error("SECURITY_RESULT_SCOPE");
     return {outcome:"confirmed",output:result,externalRef:result.delegationId};
   };
-  return {manifest:{packageName:"@agntia/ciberseguridad",version:"0.1.0-alpha.3",contractVersion:1 as const,origin:"agntia-ciberseguridad",capabilities},executors};
+  return {manifest:{packageName:"@agntia/ciberseguridad",version:"0.1.0-alpha.4",contractVersion:1 as const,origin:"agntia-ciberseguridad",capabilities},executors};
 }
