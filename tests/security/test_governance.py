@@ -1,5 +1,5 @@
 import asyncio
-from datetime import timedelta
+from datetime import datetime,time,timedelta,timezone
 import json
 import os
 from types import SimpleNamespace
@@ -140,15 +140,37 @@ class PrivacyTests(GovernanceSetup,unittest.IsolatedAsyncioTestCase):
         result=self.privacy.breach_view(self.reviewer,'tenantA',case['id'],'fixture')['breach_preparation']
         self.assertIsNone(result['authority_due_at']);self.assertFalse(result['automatic_notification'])
     async def test_controller_and_processor_clocks_are_distinct_and_reviewed(self):
-        aware=utcnow()-timedelta(minutes=5)
+        # Exercise the last valid review day, independent of the CI wall clock.
+        # Only the privacy service clock is injected; the actual human review
+        # and evidence custody checks still use their original service clocks.
+        valid_day=datetime.fromisoformat(self.legal.catalogue['review_valid_until']).date()
+        valid_at=datetime.combine(valid_day,time(12),tzinfo=timezone.utc)
+        privacy=Privacy(self.f.service,clock=lambda:valid_at)
+        aware=valid_at-timedelta(minutes=5)
         for role in ('controller','processor'):
-            body=Breach(resource_id=self.fixture.asset['id'],owner_ref='reviewerA',detected_at=aware-timedelta(minutes=10),awareness_at=aware,personal_data='yes',breach_confirmed='yes',gdpr_role=role,risk='high')
-            case=self.privacy.breach(self.actor,'tenantA',body,'fixture')
-            self.assertIsNone(self.privacy.breach_view(self.actor,'tenantA',case['id'],'fixture')['breach_preparation']['authority_due_at'])
-            self.review(case);result=self.privacy.breach_view(self.reviewer,'tenantA',case['id'],'fixture')['breach_preparation']
-            if role=='controller':self.assertEqual(result['authority_due_at'],(aware+timedelta(hours=72)).isoformat())
-            else:self.assertIsNone(result['authority_due_at']);self.assertEqual(result['processor_action'],'inform_controller_without_undue_delay')
-            self.assertFalse(result['notification_sent'])
+            with self.subTest(role=role):
+                body=Breach(resource_id=self.fixture.asset['id'],owner_ref='reviewerA',detected_at=aware-timedelta(minutes=10),awareness_at=aware,personal_data='yes',breach_confirmed='yes',gdpr_role=role,risk='high')
+                case=privacy.breach(self.actor,'tenantA',body,'fixture')
+                self.assertIsNone(privacy.breach_view(self.actor,'tenantA',case['id'],'fixture')['breach_preparation']['authority_due_at'])
+                self.review(case)
+                result=privacy.breach_view(self.reviewer,'tenantA',case['id'],'fixture')['breach_preparation']
+                self.assertEqual(result['assessment'],'conditional_preparation_only')
+                if role=='controller':
+                    self.assertEqual(result['authority_due_at'],(aware+timedelta(hours=72)).isoformat())
+                else:
+                    self.assertIsNone(result['authority_due_at'])
+                    self.assertEqual(result['processor_action'],'inform_controller_without_undue_delay')
+                self.assertFalse(result['notification_sent'])
+                self.assertFalse(result['automatic_notification'])
+                # Expiration must still fail closed even after competent review.
+                expired=Privacy(self.f.service,clock=lambda:valid_at+timedelta(days=1))
+                blocked=expired.breach_view(self.reviewer,'tenantA',case['id'],'fixture')['breach_preparation']
+                self.assertEqual(blocked['assessment'],'human_review_required')
+                self.assertIsNone(blocked['authority_due_at'])
+                self.assertIsNone(blocked['processor_action'])
+                self.assertIsNone(blocked['data_subject_action'])
+                self.assertFalse(blocked['notification_sent'])
+                self.assertFalse(blocked['automatic_notification'])
 
 class FraudTests(GovernanceSetup,unittest.TestCase):
     def test_domain_headers_and_new_destination_are_signals_not_a_verdict(self):
