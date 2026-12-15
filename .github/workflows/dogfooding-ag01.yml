@@ -28,10 +28,9 @@ jobs:
           npm ci --ignore-scripts
           npm test
           node test/config-parity.mjs
-      - name: Produce and verify candidate provenance
+      - name: Verify pinned provenance and produce candidate
         working-directory: typescript
         run: |
-          npm run provenance:write
           npm run provenance:check
           mkdir -p .candidate/a .candidate/b
           node scripts/pack.mjs --out .candidate/a
