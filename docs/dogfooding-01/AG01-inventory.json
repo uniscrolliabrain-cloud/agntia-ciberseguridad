@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@agntia/ciberseguridad",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "capabilities": [
     {
       "nativeId": null,
@@ -66,5 +66,11 @@
     "codeSha": "8914e30de66bfc555cc961d53bbb87b8b291cce4",
     "authority": "none",
     "integration": "replace old parent factory, do not register duplicate IDs"
+  },
+  "packaging": {
+    "workflow": ".github/workflows/dogfooding-ag01.yml",
+    "parityCases": 243,
+    "consumer": "typescript/scripts/verify-consumer.mjs",
+    "provenance": "generated candidate; checked-in previous baseline must be reconciled before main"
   }
 }
