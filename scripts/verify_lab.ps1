@@ -16,6 +16,9 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
   if ($LASTEXITCODE -eq 0) { Write-Output 'Docker reachable; Linux-container validation remains separate.' }
   else { Write-Output 'Docker NOT VERIFIED: daemon/socket unavailable.' }
 } else { Write-Output 'Docker NOT VERIFIED: executable unavailable.' }
+# Docker is diagnostic on Windows; the mandatory Linux container gate runs separately.
+# Explicit successful exit avoids propagating the optional docker probe's native exit code.
 # No Set-ExecutionPolicy, global installs, secret printing or destructive reset.
 
 } finally { Pop-Location }
+exit 0
