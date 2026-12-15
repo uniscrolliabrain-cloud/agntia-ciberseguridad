@@ -202,6 +202,7 @@ def verify(artifact: Path | str, manifest: InstallManifest | dict[str, Any], pro
     checks['artifact_size'] = 0 < size <= MAX_ARTIFACT_BYTES
     if not checks['artifact_size']:
         failures.append('artifact_size_invalid')
+        return Verification(False, checks, None, tuple(failures))
     digest = sha256_file(path)
     checks['digest'] = digest == model.digest
     if not checks['digest']:

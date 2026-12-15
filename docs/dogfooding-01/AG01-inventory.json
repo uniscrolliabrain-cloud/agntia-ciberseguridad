@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "package": "@agntia/ciberseguridad",
+  "version": "0.1.0-alpha.4",
+  "capabilities": [
+    {
+      "nativeId": null,
+      "proposedId": "security.configuration.evaluate",
+      "semanticAlias": null,
+      "symbol": "evaluateConfiguration",
+      "path": "typescript/src/config-evaluation.ts",
+      "origin": "b7bad61ac8caea8b9539b9d05a8d827c6c7d269d",
+      "python": "agntia_ciberseguridad/config_evaluation.py",
+      "state": "c8-factory-exported",
+      "effects": "none",
+      "input": "ConfigurationSnapshot",
+      "output": "ConfigurationAssessment",
+      "blocker": "Parent registry ID and semantic binding ratification pending; focal parity and packaging PASS"
+    },
+    {
+      "nativeId": "security.assets.read",
+      "sdkAlias": "cyber_assets_read",
+      "delegationCapability": "assets.read",
+      "semanticAlias": null,
+      "path": "typescript/src/agent-tools.ts",
+      "symbol": "agentTools / CyberClient.governedRead",
+      "state": "c8-factory-exported",
+      "input": "empty object; host resolves exact resource and one-use delegation",
+      "output": "DelegatedRead",
+      "effects": "consumes delegation",
+      "blocker": "Trusted host bridge, parent pin/registration and live delegation pending; focal package tests PASS"
+    },
+    {
+      "nativeId": "security.findings.read",
+      "sdkAlias": "cyber_findings_read",
+      "delegationCapability": "findings.read",
+      "semanticAlias": null,
+      "path": "typescript/src/agent-tools.ts",
+      "symbol": "agentTools / CyberClient.governedRead",
+      "state": "c8-factory-exported",
+      "input": "empty object; host resolves exact resource and one-use delegation",
+      "output": "DelegatedRead",
+      "effects": "consumes delegation",
+      "blocker": "Trusted host bridge, parent pin/registration and live delegation pending; focal package tests PASS"
+    },
+    {
+      "nativeId": "security.jobs.read",
+      "sdkAlias": "cyber_jobs_read",
+      "delegationCapability": "jobs.read",
+      "semanticAlias": null,
+      "path": "typescript/src/agent-tools.ts",
+      "symbol": "agentTools / CyberClient.governedRead",
+      "state": "c8-factory-exported",
+      "input": "empty object; host resolves exact resource and one-use delegation",
+      "output": "DelegatedRead",
+      "effects": "consumes delegation",
+      "blocker": "Trusted host bridge, parent pin/registration and live delegation pending; focal package tests PASS"
+    }
+  ],
+  "testStatus": "PASS_FOCAL",
+  "artifactDigest": "2a86ae8bfc9accbdd475f2347ece94aa0147c1355b965c25a4177591e965eb52",
+  "contractDigest": null,
+  "c8": {
+    "subpath": "@agntia/ciberseguridad/capability-package",
+    "factory": "createCyberCapabilityPackage",
+    "codeSha": "8914e30de66bfc555cc961d53bbb87b8b291cce4",
+    "authority": "none",
+    "integration": "replace old parent factory, do not register duplicate IDs"
+  },
+  "packaging": {
+    "workflow": ".github/workflows/dogfooding-ag01.yml",
+    "parityCases": 243,
+    "consumer": "typescript/scripts/verify-consumer.mjs",
+    "provenance": "Verified artifact contents and committed exact provenance; final CI gate requires pinned provenance",
+    "artifactExpiresAt": "2026-12-29T11:46:35Z"
+  },
+  "contentDigest": "c673e2f2c1d845854400ea2236e4ff1d1499b7dff1c625f57d3fc8f9c7847a29",
+  "certifiedCodeSha": "748f6a2875d3a2b40faf7addb2df38b4568dcf4d",
+  "ciRun": 49532413297,
+  "artifactId": 16877550273
+}

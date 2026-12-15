@@ -1,0 +1,48 @@
+name: AG01 SDK package and parity
+on:
+  push:
+    branches: ['campaign/dogfooding-01/ag01']
+    paths: ['typescript/**', 'agntia_ciberseguridad/config_evaluation.py', '.github/workflows/dogfooding-ag01.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
+      - run: python -m pip install -e .
+      - working-directory: typescript
+        run: |
+          npm ci --ignore-scripts
+          npm test
+          node test/config-parity.mjs
+      - name: Verify pinned provenance and produce candidate
+        working-directory: typescript
+        run: |
+          npm run provenance:check
+          mkdir -p .candidate/a .candidate/b
+          node scripts/pack.mjs --out .candidate/a
+          node scripts/pack.mjs --out .candidate/b
+          cmp .candidate/a/*.tgz .candidate/b/*.tgz
+          node scripts/verify-consumer.mjs .candidate/a/*.tgz
+          cp PROVENANCE.json .candidate/a/PROVENANCE.json
+          git rev-parse HEAD > .candidate/a/source-commit.txt
+          (cd .candidate/a && sha256sum *.tgz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cyber-sdk-ag01-${{ github.sha }}
+          path: typescript/.candidate/a/
+          if-no-files-found: error
+          retention-days: 14

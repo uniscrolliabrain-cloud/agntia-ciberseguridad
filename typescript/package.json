@@ -1,13 +1,15 @@
 {
   "name": "@agntia/ciberseguridad",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "private": true,
   "type": "module",
   "description": "Server-only typed middleware client",
   "exports": {
     ".": "./dist/client.js",
     "./hono": "./dist/hono.js",
-    "./agent-tools": "./dist/agent-tools.js"
+    "./agent-tools": "./dist/agent-tools.js",
+    "./config-evaluation": "./dist/config-evaluation.js",
+    "./capability-package": "./dist/capability-package.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
