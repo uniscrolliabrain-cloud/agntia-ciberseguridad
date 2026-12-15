@@ -11,11 +11,11 @@
       "path": "typescript/src/config-evaluation.ts",
       "origin": "b7bad61ac8caea8b9539b9d05a8d827c6c7d269d",
       "python": "agntia_ciberseguridad/config_evaluation.py",
-      "state": "sdk-exported",
+      "state": "c8-factory-exported",
       "effects": "none",
       "input": "ConfigurationSnapshot",
       "output": "ConfigurationAssessment",
-      "blocker": "C8 ID and alias not yet ratified; artifact and parity not verified"
+      "blocker": "Proposed native ID exported by child; AG11/12 must reconcile exact registry ID and semantic binding; pack and parity NOT_RUN"
     },
     {
       "nativeId": "security.assets.read",
@@ -24,11 +24,11 @@
       "semanticAlias": null,
       "path": "typescript/src/agent-tools.ts",
       "symbol": "agentTools / CyberClient.governedRead",
-      "state": "sdk-exported",
+      "state": "c8-factory-exported",
       "input": "empty object; host resolves exact resource and one-use delegation",
       "output": "DelegatedRead",
       "effects": "consumes delegation",
-      "blocker": "live delegated connection and C8 registration not verified; origin SHA pending"
+      "blocker": "Trusted host bridge, artifact pin and live delegation pending; existing native IDs retained"
     },
     {
       "nativeId": "security.findings.read",
@@ -37,11 +37,11 @@
       "semanticAlias": null,
       "path": "typescript/src/agent-tools.ts",
       "symbol": "agentTools / CyberClient.governedRead",
-      "state": "sdk-exported",
+      "state": "c8-factory-exported",
       "input": "empty object; host resolves exact resource and one-use delegation",
       "output": "DelegatedRead",
       "effects": "consumes delegation",
-      "blocker": "live delegated connection and C8 registration not verified; origin SHA pending"
+      "blocker": "Trusted host bridge, artifact pin and live delegation pending; existing native IDs retained"
     },
     {
       "nativeId": "security.jobs.read",
@@ -50,14 +50,21 @@
       "semanticAlias": null,
       "path": "typescript/src/agent-tools.ts",
       "symbol": "agentTools / CyberClient.governedRead",
-      "state": "sdk-exported",
+      "state": "c8-factory-exported",
       "input": "empty object; host resolves exact resource and one-use delegation",
       "output": "DelegatedRead",
       "effects": "consumes delegation",
-      "blocker": "live delegated connection and C8 registration not verified; origin SHA pending"
+      "blocker": "Trusted host bridge, artifact pin and live delegation pending; existing native IDs retained"
     }
   ],
   "testStatus": "NOT_RUN",
   "artifactDigest": null,
-  "contractDigest": null
+  "contractDigest": null,
+  "c8": {
+    "subpath": "@agntia/ciberseguridad/capability-package",
+    "factory": "createCyberCapabilityPackage",
+    "codeSha": "8914e30de66bfc555cc961d53bbb87b8b291cce4",
+    "authority": "none",
+    "integration": "replace old parent factory, do not register duplicate IDs"
+  }
 }
