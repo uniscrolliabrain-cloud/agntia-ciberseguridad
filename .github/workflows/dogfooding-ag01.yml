@@ -1,7 +1,7 @@
 name: AG01 SDK package and parity
 on:
   push:
-    branches: ['campaign/dogfooding-01/ag01']
+    branches: ['campaign/dogfooding-01/ag01', 'campaign/dogfooding-02/ag01']
     paths: ['typescript/**', 'agntia_ciberseguridad/config_evaluation.py', '.github/workflows/dogfooding-ag01.yml']
   workflow_dispatch:
 permissions:
@@ -36,7 +36,14 @@ jobs:
           node scripts/pack.mjs --out .candidate/a
           node scripts/pack.mjs --out .candidate/b
           cmp .candidate/a/*.tgz .candidate/b/*.tgz
-          node scripts/verify-consumer.mjs .candidate/a/*.tgz
+          artifact=(.candidate/a/*.tgz)
+          test "${#artifact[@]}" -eq 1
+          expected=$(sha256sum "${artifact[0]}" | cut -d ' ' -f 1)
+          if node scripts/verify-consumer.mjs "${artifact[0]}" "$(printf '%064d' 0)"; then
+            echo "Unexpected acceptance of wrong digest" >&2
+            exit 1
+          fi
+          node scripts/verify-consumer.mjs "${artifact[0]}" "$expected"
           cp PROVENANCE.json .candidate/a/PROVENANCE.json
           git rev-parse HEAD > .candidate/a/source-commit.txt
           (cd .candidate/a && sha256sum *.tgz > SHA256SUMS)

@@ -6,6 +6,12 @@ import {join,resolve} from "node:path";
 import {createHash} from "node:crypto";
 const artifact=resolve(process.argv[2]||"");
 if(!process.argv[2]||!artifact.endsWith(".tgz"))throw Error("SDK_TARBALL_REQUIRED");
+const artifactSha256=createHash("sha256").update(readFileSync(artifact)).digest("hex");
+const expected=process.argv[3];
+if(expected!==undefined){
+ assert.match(expected,/^[a-f0-9]{64}$/,"Expected external SHA256 must be lowercase hex");
+ assert.equal(artifactSha256,expected,"SDK_TARBALL_DIGEST_MISMATCH");
+}
 const dir=mkdtempSync(join(tmpdir(),"cyber-consumer-"));
 function run(args){const r=spawnSync("npm",args,{cwd:dir,encoding:"utf8"});if(r.status!==0)throw Error(r.error?.message||r.stderr||"CONSUMER_FAILED");}
 try{
@@ -29,5 +35,5 @@ const result=await p.executors["security.configuration.evaluate"]({schema_versio
 assert.equal(result.output.status,"incomplete");assert.equal(result.output.security_guarantee,false);`);
  const result=spawnSync(process.execPath,["verify.mjs"],{cwd:dir,encoding:"utf8"});
  if(result.status!==0)throw Error(result.error?.message||result.stderr||"PUBLIC_IMPORT_FAILED");
- console.log(JSON.stringify({consumer:"PASS",artifactSha256:createHash("sha256").update(readFileSync(artifact)).digest("hex"),contentDigest}));
+ console.log(JSON.stringify({consumer:"PASS",artifactSha256,externalDigestVerified:expected!==undefined,contentDigest}));
 }finally{rmSync(dir,{recursive:true,force:true});}
