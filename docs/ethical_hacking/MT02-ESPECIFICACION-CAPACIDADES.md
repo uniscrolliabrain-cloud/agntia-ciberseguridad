@@ -1,3 +1,5 @@
+> **ACTUALIZACIÓN 2026-12-28 — CYBER-C8 ejecutado parcialmente.** 10 capacidades C8 sobre motores existentes, pruebas y artefacto alpha.5 en [CYBER-C8-EJECUCION-2026-12-28.md](CYBER-C8-EJECUCION-2026-12-28.md). Capacidades sin contrato C8 permanecen BLOCKED. Nada se declara terminado.
+
 # MT02 — Especificación implementable del hijo
 Estado: diseño, no código ni pruebas ejecutadas. IDs siguientes candidatos, reconciliar con registro antes de añadir.
 ## Contrato común

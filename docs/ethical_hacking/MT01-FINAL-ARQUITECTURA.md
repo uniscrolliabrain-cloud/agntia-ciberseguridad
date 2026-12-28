@@ -1,3 +1,5 @@
+> **ACTUALIZACIÓN 2026-12-28 — CYBER-C8 ejecutado parcialmente.** Inventario real, cambios, pruebas, bloqueos y handoff en [CYBER-C8-EJECUCION-2026-12-28.md](CYBER-C8-EJECUCION-2026-12-28.md). Artefacto alpha.5 verificado en el hijo; integración en Agente BLOCKED. Nada de lo siguiente se declara terminado.
+
 # MT01 — Arquitectura y reconciliación
 Estado: cierre documental provisional; inventario exhaustivo y gates de ejecución pendientes. Leer auditoría cruzada, MT01-INVENTARIO-RECONCILIACION y campaña original del mismo directorio.
 ## Decisiones

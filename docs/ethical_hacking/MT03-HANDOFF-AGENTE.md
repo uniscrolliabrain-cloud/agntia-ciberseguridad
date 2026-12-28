@@ -1,3 +1,5 @@
+> **ACTUALIZACIÓN 2026-12-28 — CYBER-C8 ejecutado parcialmente.** Handoff concreto, puertos, SOPs, evidencia y rollback en [CYBER-C8-EJECUCION-2026-12-28.md](CYBER-C8-EJECUCION-2026-12-28.md). No se modificó el padre ni se desplegó.
+
 # MT03 — Handoff ejecutable para Agente
 Estado: especificación de integración; no se ha modificado padre ni ejecutado CI.
 ## Prompt para agente de coding
