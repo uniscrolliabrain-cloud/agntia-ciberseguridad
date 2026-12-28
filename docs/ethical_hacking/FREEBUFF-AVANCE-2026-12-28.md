@@ -83,8 +83,50 @@ Artefacto: `downloads/agntia-ciberseguridad-0.1.0-alpha.6.tgz`, 29045 bytes, SHA
 - **Planes de incidente/recuperación**: `recovery.py` es función Python lab-only sin ruta HTTP; no se expone `security.incident.plan` ni `security.recovery.plan`.
 - **Gates de aceptación**: revisión independiente, aceptación del owner, licencia/DPA y `production_enabled=false` siguen pendientes.
 
-## 6. Rollback
+## 6. Ampliación alpha.7 (32 capacidades)
 
+Commit de implementación: `1c6213395075a37a1066a7eb9700d75a6bf1ece8`.
+Paquete `0.1.0-alpha.7` con 10 capacidades nuevas, todas sobre rutas, permisos y motores existentes; sin endpoints nuevos, sin cambios de esquema y sin acciones externas.
+
+| ID C8 | Ruta hija reutilizada | Permiso hijo | Puerto host | Aprobación / idempotencia |
+|---|---|---|---|---|
+| `security.asset.read` | `GET assets/{id}` | `assets.read` | `assetRead` | no / idempotente |
+| `security.grant.read` | `GET grants/{id}` | `grants.read` | `grantRead` | no / idempotente |
+| `security.snapshot.read` | `GET snapshots/{id}` (manifiesto verificado) | `assets.read` | `snapshotRead` | no / idempotente |
+| `security.findings.history.read` | `GET findings/{id}/history` | `findings.read` | `findingHistoryRead` | no / idempotente |
+| `security.report.read` | `GET reports/{id}` | `reports.read` | `reportRead` | no / idempotente |
+| `security.audit.integrity.read` | `GET audit/integrity` | `audit.read` | `integrityRead` | no / idempotente |
+| `security.budget.read` | `GET budget` | `budget.read` | `budgetRead` | no / idempotente |
+| `security.governance.sources.read` | `GET governance/sources` | `governance.read` | `governanceSourcesRead` | no / idempotente |
+| `security.agent.manifests.read` | `GET agents` | `agents.read` | `agentManifestsRead` | no / idempotente |
+| `security.job.cancel` | `POST jobs/{id}/cancel` | `jobs.cancel` | `jobCancel` | sí / `at-most-once` |
+
+- `typescript/src/capability-package.ts`: 32 capacidades; entrada cerrada, puertos tipados con fallo cerrado (`SECURITY_HOST_PORT_UNAVAILABLE`) y validación de salida (identidad, tenant, hashes, estados y números). `security.governance.sources.read` solo devuelve el catálogo fechado (`legal_certification=false`); no evalúa cumplimiento ni oculta la caducidad de `review_valid_until`.
+- `typescript/src/client.ts`: métodos `asset`, `grant`, `snapshot`, `findingHistory`, `auditIntegrity`, `governanceSources`, `agentManifests`; se reutilizan `report`, `budget` y `cancelJob`.
+- `agntia_ciberseguridad/host_bridge.py`: allowlist ampliada a 32 IDs C8.
+- `typescript/package.json`, `package-lock.json`, `PROVENANCE.json`, `README.md`, test existente y `verify-consumer.mjs` actualizados a alpha.7 / 32 capacidades; sin casos de test nuevos.
+
+Evidencia ejecutada (sin suites de tests ni CI):
+
+| Comprobación | Resultado |
+|---|---|
+| `cd typescript && npm run build` | exit 0 |
+| `npm run provenance:check` | PASS; content digest `d109a9bb7eed03d0f86ab8bfaff878228d71773be57cfdb1cab8dc1eac36df9b` |
+| `npm run pack:deterministic -- --out ../downloads` (dos veces) | mismo SHA256 `1728a19058403ca2fc16f2daa0751f5f7d24ab195c20c610320ecbcd423e597f`; 33686 bytes |
+| `node typescript/scripts/verify-consumer.mjs downloads/agntia-ciberseguridad-0.1.0-alpha.7.tgz 1728a190...` | `{"consumer":"PASS","externalDigestVerified":true,...}`; exit 0 |
+| `python3 scripts/install_manifest.py check --manifest downloads/agntia-ciberseguridad-0.1.0-alpha.7.install-manifest.json` | PASS; `source_sha = 1c6213395075a37a1066a7eb9700d75a6bf1ece8` |
+| `python3 scripts/verify_artifact.py --artifact ...alpha.7.tgz --manifest ...alpha.7.install-manifest.json` | `artifact_verification: PASS`; todos los checks `true` |
+| `python3 -m py_compile agntia_ciberseguridad/host_bridge.py` | OK |
+| `python3 scripts/validate_foundation.py` | PASS |
+| Smoke de `dist/capability-package.js` | versión `0.1.0-alpha.7`, 32 capacidades, IDs de manifiesto = ejecutores |
+
+Artefacto: `downloads/agntia-ciberseguridad-0.1.0-alpha.7.tgz` (33686 bytes, SHA256 `1728a19058403ca2fc16f2daa0751f5f7d24ab195c20c610320ecbcd423e597f`); manifiesto con `source_sha = 1c62133...`. Se conservan alpha.5 y alpha.6.
+
+Pendiente para el owner sobre alpha.7: ejecutar suites Python y SDK (el test existente cambia solo la expectativa de versión/conteo; no hay casos nuevos), probar entradas cerradas, salida malformada, tenant/actor distinto y fallo sin puerto de las 10 capacidades, y la integración real de cada puerto del padre. Bloqueos sin cambios: `security.compliance.evaluate` (catálogo legal caducado, requiere revisión humana), `security.sbom.generate`, `security.lab.*`, planes de incidente/recuperación sin ruta HTTP e integración en `agente`.
+
+## 7. Rollback
+
+- Revertir `1c6213395075a37a1066a7eb9700d75a6bf1ece8` devuelve el paquete a alpha.6 (22 capacidades) y retira los métodos/allowlist de alpha.7; no hay migración de esquema.
 - Revertir `afb961f4d57bd2cd02b734579b1078b94eadaacd` devuelve el paquete a alpha.5 y retira los métodos/allowlist nuevos; no hay migración de esquema.
 - Los merges de reconciliación pueden revertirse en orden inverso (`f81f21c`, `78ad335`, `0c69773`, `dbbd5f8`, `c52a251`) sin tocar `main` ni datos.
 - El artefacto alpha.5 y su manifiesto se conservan intactos en `downloads/`.

@@ -1,6 +1,6 @@
 > **ACTUALIZACIÓN 2026-12-28 — CYBER-C8 ejecutado parcialmente.** Handoff concreto, puertos, SOPs, evidencia y rollback en [CYBER-C8-EJECUCION-2026-12-28.md](CYBER-C8-EJECUCION-2026-12-28.md). No se modificó el padre ni se desplegó.
 >
-> **ACTUALIZACIÓN 2026-12-28 — campaña Freebuff.** Handoff alpha.6 con 22 capacidades, reconciliación de ramas y pendientes en [FREEBUFF-AVANCE-2026-12-28.md](FREEBUFF-AVANCE-2026-12-28.md). El padre sigue sin modificar; sin tests/CI ejecutados.
+> **ACTUALIZACIÓN 2026-12-28 — campaña Freebuff.** Handoff alpha.7 con 32 capacidades, reconciliación de ramas y pendientes en [FREEBUFF-AVANCE-2026-12-28.md](FREEBUFF-AVANCE-2026-12-28.md). El padre sigue sin modificar; sin tests/CI ejecutados.
 
 # MT03 — Handoff ejecutable para Agente
 Estado: especificación de integración; no se ha modificado padre ni ejecutado CI.

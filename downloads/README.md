@@ -21,3 +21,11 @@ Evidencia y límites en [docs/ethical_hacking/CYBER-C8-EJECUCION-2026-12-28.md](
 - `agntia-ciberseguridad-0.1.0-alpha.6.tgz.sha256`
 
 Contiene 22 capacidades C8 y la exportación `./code-projections`; procedencia `d6d3c04cdf875dee6133cfce5495f5070096b2b8c0be14f956cab297ff066c99`. Evidencia, reconciliación y pendientes en [docs/ethical_hacking/FREEBUFF-AVANCE-2026-12-28.md](../docs/ethical_hacking/FREEBUFF-AVANCE-2026-12-28.md). No es producción ni está integrado en Agente; el artefacto alpha.5 se conserva.
+
+## Artefacto C8 alpha.7
+
+- `agntia-ciberseguridad-0.1.0-alpha.7.tgz` (SHA256 `1728a19058403ca2fc16f2daa0751f5f7d24ab195c20c610320ecbcd423e597f`, 33686 bytes)
+- `agntia-ciberseguridad-0.1.0-alpha.7.install-manifest.json`
+- `agntia-ciberseguridad-0.1.0-alpha.7.tgz.sha256`
+
+Contiene 32 capacidades C8 (10 nuevas sobre rutas existentes: activo, grant, snapshot, historial de hallazgo, informe, integridad de auditoría, presupuesto, fuentes legales fechadas y manifiestos de agente, más cancelación de job con aprobación); procedencia `d109a9bb7eed03d0f86ab8bfaff878228d71773be57cfdb1cab8dc1eac36df9b`; `source_sha = 1c6213395075a37a1066a7eb9700d75a6bf1ece8`. Se conservan alpha.5 y alpha.6. No es producción ni está integrado en Agente.
