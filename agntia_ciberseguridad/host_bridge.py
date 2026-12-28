@@ -38,6 +38,16 @@ _HOST_CAPABILITIES = {
     "security.privacy.review": "privacy.propose",
     "security.privacy.breach.prepare": "privacy.propose",
     "security.findings.triage": "reviews.propose",
+    "security.asset.read": "assets.read",
+    "security.grant.read": "grants.read",
+    "security.snapshot.read": "assets.read",
+    "security.findings.history.read": "findings.read",
+    "security.report.read": "reports.read",
+    "security.audit.integrity.read": "audit.read",
+    "security.budget.read": "budget.read",
+    "security.governance.sources.read": "governance.read",
+    "security.agent.manifests.read": "agents.read",
+    "security.job.cancel": "jobs.cancel",
 }
 
 

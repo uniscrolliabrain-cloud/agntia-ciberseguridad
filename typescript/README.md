@@ -38,3 +38,13 @@ salida validada; ninguna aprueba, ejecuta acciones externas ni amplía permisos.
 El SDK añade los métodos de cliente correspondientes (`evidence`, `operations`,
 `proposeNote`, `registerAsset`, `privacyRequest`, `prepareBreach`,
 `proposeReview`) y mantiene la exportación `./code-projections`.
+
+Desde `0.1.0-alpha.7` la factoría expone 32 capacidades C8: las 22 anteriores
+más lecturas de activo, grant, manifiesto de snapshot verificado, historial de
+hallazgo, informe, integridad local de auditoría, presupuesto, catálogo de
+fuentes legales fechadas y manifiestos de agente, además de la solicitud de
+cancelación de job (`security.job.cancel`, con aprobación). Todas reutilizan
+rutas y permisos existentes del middleware; el catálogo legal se lee como dato
+informativo, sin evaluación de cumplimiento. El SDK añade `asset`, `grant`,
+`snapshot`, `findingHistory`, `auditIntegrity`, `governanceSources` y
+`agentManifests`, y reutiliza `report`, `budget` y `cancelJob`.

@@ -1,6 +1,6 @@
 import { evaluateConfiguration } from "./config-evaluation.js";
 
-export const PACKAGE_VERSION = "0.1.0-alpha.6" as const;
+export const PACKAGE_VERSION = "0.1.0-alpha.7" as const;
 export interface CyberExecutionContext {
   tenantId: string; actorId: string; idempotencyKey: string; signal: AbortSignal;
 }
@@ -26,6 +26,12 @@ export interface AuditSubmitInput {
   max_attempts: number; maximum_cost_cents: 0;
 }
 export interface EvidenceReadInput { evidence_id: string; }
+export interface AssetReadInput { asset_id: string; }
+export interface GrantReadInput { grant_id: string; }
+export interface SnapshotReadInput { snapshot_id: string; }
+export interface FindingHistoryReadInput { finding_id: string; limit: number; after?: string; }
+export interface ReportReadInput { report_id: string; }
+export interface JobCancelInput { job_id: string; expected_revision: number; }
 export interface NotesProposeInput {
   resource_id: string; category: "review_required" | "remediation_candidate";
   text: string; flow_ids?: string[];
@@ -96,6 +102,16 @@ export interface CyberPackagePorts {
   privacyReview?(ctx: CyberExecutionContext, input: PrivacyReviewInput): Promise<CyberPortResult>;
   privacyBreachPrepare?(ctx: CyberExecutionContext, input: PrivacyBreachPrepareInput): Promise<CyberPortResult>;
   findingsTriage?(ctx: CyberExecutionContext, input: FindingsTriageInput): Promise<CyberPortResult>;
+  assetRead?(ctx: CyberExecutionContext, input: AssetReadInput): Promise<CyberPortResult>;
+  grantRead?(ctx: CyberExecutionContext, input: GrantReadInput): Promise<CyberPortResult>;
+  snapshotRead?(ctx: CyberExecutionContext, input: SnapshotReadInput): Promise<CyberPortResult>;
+  findingHistoryRead?(ctx: CyberExecutionContext, input: FindingHistoryReadInput): Promise<CyberPortResult>;
+  reportRead?(ctx: CyberExecutionContext, input: ReportReadInput): Promise<CyberPortResult>;
+  integrityRead?(ctx: CyberExecutionContext, input: Record<string, never>): Promise<CyberPortResult>;
+  budgetRead?(ctx: CyberExecutionContext, input: Record<string, never>): Promise<CyberPortResult>;
+  governanceSourcesRead?(ctx: CyberExecutionContext, input: Record<string, never>): Promise<CyberPortResult>;
+  agentManifestsRead?(ctx: CyberExecutionContext, input: Record<string, never>): Promise<CyberPortResult>;
+  jobCancel?(ctx: CyberExecutionContext, input: JobCancelInput): Promise<CyberPortResult>;
 }
 
 export const CONFIGURATION_CAPABILITY_ID = "security.configuration.evaluate" as const;
@@ -117,6 +133,17 @@ export const SCAN_SECRETS_CAPABILITY_ID = "security.scan.secrets" as const;
 export const SCAN_DEPENDENCIES_CAPABILITY_ID = "security.scan.dependencies" as const;
 export const SCAN_SOURCE_CAPABILITY_ID = "security.scan.source" as const;
 export const SCAN_CONTAINER_CAPABILITY_ID = "security.scan.container" as const;
+export const ASSET_READ_CAPABILITY_ID = "security.asset.read" as const;
+export const GRANT_READ_CAPABILITY_ID = "security.grant.read" as const;
+export const SNAPSHOT_READ_CAPABILITY_ID = "security.snapshot.read" as const;
+export const FINDINGS_HISTORY_READ_CAPABILITY_ID = "security.findings.history.read" as const;
+export const REPORT_READ_CAPABILITY_ID = "security.report.read" as const;
+export const AUDIT_INTEGRITY_READ_CAPABILITY_ID = "security.audit.integrity.read" as const;
+export const BUDGET_READ_CAPABILITY_ID = "security.budget.read" as const;
+export const GOVERNANCE_SOURCES_READ_CAPABILITY_ID = "security.governance.sources.read" as const;
+export const AGENT_MANIFESTS_READ_CAPABILITY_ID = "security.agent.manifests.read" as const;
+export const JOB_CANCEL_CAPABILITY_ID = "security.job.cancel" as const;
+const JOB_STATES = ["pending","running","completed","partial","failed","cancelled","blocked","reconciliation_required"] as const;
 
 const readSpecs = [
   ["security.assets.read", "assets.read"],
@@ -163,6 +190,14 @@ const scanSchema = {type:"object",additionalProperties:false,
     snapshot_hash:hashSchema,expected_grant_revision:{type:"integer",minimum:0},
     profile:{const:"static_read"},max_attempts:{type:"integer",minimum:1,maximum:3},maximum_cost_cents:{const:0}}};
 const evidenceReadSchema = {type:"object",additionalProperties:false,required:["evidence_id"],properties:{evidence_id:idSchema}};
+const assetReadSchema = {type:"object",additionalProperties:false,required:["asset_id"],properties:{asset_id:idSchema}};
+const grantReadSchema = {type:"object",additionalProperties:false,required:["grant_id"],properties:{grant_id:idSchema}};
+const snapshotReadSchema = {type:"object",additionalProperties:false,required:["snapshot_id"],properties:{snapshot_id:idSchema}};
+const reportReadSchema = {type:"object",additionalProperties:false,required:["report_id"],properties:{report_id:idSchema}};
+const findingHistorySchema = {type:"object",additionalProperties:false,required:["finding_id"],
+  properties:{finding_id:hashSchema,limit:{type:"integer",minimum:1,maximum:100},after:idSchema}};
+const jobCancelSchema = {type:"object",additionalProperties:false,required:["job_id","expected_revision"],
+  properties:{job_id:idSchema,expected_revision:{type:"integer",minimum:0}}};
 const incidentTimelineSchema = {type:"object",additionalProperties:false,required:["record_id"],properties:{record_id:idSchema}};
 const notesProposeSchema = {type:"object",additionalProperties:false,required:["resource_id","category","text"],
   properties:{resource_id:idSchema,category:{enum:["review_required","remediation_candidate"]},
@@ -244,6 +279,56 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       inputs:{schema:submitSchema},outputs:{schema:portOutput({state:{type:"string"},replayed:{type:"boolean"}},["state","replayed"])},
       preconditions:["Current host authorization, approved grant, verified snapshot and tool policy"],
       risk:"medium" as const,sideEffects:write("audit-job"),requiresApproval:true,idempotency:"idempotent" as const},
+    {...common,id:ASSET_READ_CAPABILITY_ID,version:"1.0.0",name:"Read one registered asset",
+      description:"Read the minimized public record of one server-selected tenant asset. No target location, credential or content is returned.",
+      inputs:{schema:assetReadSchema},outputs:{schema:portOutput({schema_version:{const:1},id:idSchema,tenant_id:opaqueSchema,target_ref:opaqueSchema,kind:{type:"string"},display_name:{type:"string"},state:{type:"string"},revision:{type:"integer",minimum:0},created_at:{type:"string"}},["id","kind","state","revision"])},
+      preconditions:["Current host authorization and tenant-scoped asset"],
+      risk:"low" as const,sideEffects:readEffect("asset"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:GRANT_READ_CAPABILITY_ID,version:"1.0.0",name:"Read one work grant",
+      description:"Read one tenant-scoped work grant record with its state and proposal hash. No audit is started and no scope is widened.",
+      inputs:{schema:grantReadSchema},outputs:{schema:portOutput({id:idSchema,asset_id:idSchema,state:{type:"string"},revision:{type:"integer",minimum:0},proposal_hash:hashSchema,expires_at:{type:"string"}},["id","asset_id","state","revision","proposal_hash"])},
+      preconditions:["Current host authorization and tenant-scoped grant"],
+      risk:"low" as const,sideEffects:readEffect("grant"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:SNAPSHOT_READ_CAPABILITY_ID,version:"1.0.0",name:"Read a verified snapshot manifest",
+      description:"Read the manifest of one tenant snapshot after server-side integrity verification. Returns metadata and hashes, not file content.",
+      inputs:{schema:snapshotReadSchema},outputs:{schema:portOutput({id:idSchema,asset_id:idSchema,grant_id:idSchema,manifest_hash:hashSchema,content_hash:hashSchema,coverage:{type:"string"},files:{type:"array",maxItems:20000}},["id","manifest_hash","content_hash","coverage","files"])},
+      preconditions:["Current host authorization and intact tenant-scoped snapshot"],
+      risk:"low" as const,sideEffects:readEffect("snapshot-manifest"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:FINDINGS_HISTORY_READ_CAPABILITY_ID,version:"1.0.0",name:"Read finding observation history",
+      description:"Read a bounded history of observations for one tenant finding. Observations are not proof of exploitation or verified remediation.",
+      inputs:{schema:findingHistorySchema},outputs:{schema:portOutput({finding:{type:"object"},observations:{type:"array",maxItems:100},next_cursor:{type:["string","null"]},notice:{type:"string"}},["finding","observations"])},
+      preconditions:["Current host authorization and existing tenant-scoped finding"],
+      risk:"low" as const,sideEffects:readEffect("finding-history"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:REPORT_READ_CAPABILITY_ID,version:"1.0.0",name:"Read an immutable report",
+      description:"Read one existing redacted report. Coverage can be incomplete and no universal security guarantee is made.",
+      inputs:{schema:reportReadSchema},outputs:{schema:portOutput({id:idSchema,security_guarantee:{const:false},coverage_status:{type:"string"},summary:{type:"object"}},["id","security_guarantee","coverage_status","summary"])},
+      preconditions:["Current host authorization and existing tenant-scoped report"],
+      risk:"low" as const,sideEffects:readEffect("report"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:AUDIT_INTEGRITY_READ_CAPABILITY_ID,version:"1.0.0",name:"Verify local audit chain integrity",
+      description:"Run the existing local audit hash-chain verification for the tenant. Local integrity only; no external anchor is claimed.",
+      inputs:{schema:emptySchema},outputs:{schema:portOutput({valid:{type:"boolean"},checked_events:{type:"integer",minimum:0}},["valid","checked_events"])},
+      preconditions:["Current host authorization for the selected tenant"],
+      risk:"low" as const,sideEffects:readEffect("audit-integrity"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:BUDGET_READ_CAPABILITY_ID,version:"1.0.0",name:"Read tenant budget summary",
+      description:"Read the existing tenant budget summary. No reservation, settlement, provider call or plan change occurs.",
+      inputs:{schema:emptySchema},outputs:{schema:portOutput({tenant_id:opaqueSchema,status:{type:"string"},currency:{const:"EUR"},security_controls_degraded:{const:false}},["status","currency","security_controls_degraded"])},
+      preconditions:["Current host authorization for the selected tenant"],
+      risk:"low" as const,sideEffects:readEffect("budget-summary"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:GOVERNANCE_SOURCES_READ_CAPABILITY_ID,version:"1.0.0",name:"Read dated legal source catalogue",
+      description:"Read the curated legal source catalogue with its review date and bundle hash. Informational only: no compliance evaluation or verdict is produced.",
+      inputs:{schema:emptySchema},outputs:{schema:portOutput({version:{type:"string"},observed_on:{type:"string"},review_valid_until:{type:"string"},source_bundle_hash:hashSchema,legal_certification:{const:false}},["version","review_valid_until","source_bundle_hash","legal_certification"])},
+      preconditions:["Current host authorization for the selected tenant"],
+      risk:"low" as const,sideEffects:readEffect("legal-source-catalogue"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:AGENT_MANIFESTS_READ_CAPABILITY_ID,version:"1.0.0",name:"Read agent manifest metadata",
+      description:"Read the bounded list of agent manifests visible to the caller. No manifest is created, approved or delegated.",
+      inputs:{schema:emptySchema},outputs:{schema:portOutput({manifests:{type:"array",maxItems:100},coverage:{type:"string"},general_executor:{const:false}},["manifests","coverage","general_executor"])},
+      preconditions:["Current host authorization for the selected tenant"],
+      risk:"low" as const,sideEffects:readEffect("agent-manifests"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:JOB_CANCEL_CAPABILITY_ID,version:"1.0.0",name:"Request cancellation of a job",
+      description:"Request cancellation of one tenant-scoped job with its expected revision. Cancellation is cooperative; no retry and no external target.",
+      inputs:{schema:jobCancelSchema},outputs:{schema:portOutput({id:idSchema,state:{type:"string"},revision:{type:"integer",minimum:0},cancel_requested:{type:"boolean"},result_hash:{type:["string","null"]}},["id","state","revision","cancel_requested"])},
+      preconditions:["Current host authorization, expected job revision and approved cancellation policy"],
+      risk:"medium" as const,sideEffects:write("audit-job"),requiresApproval:true,idempotency:"at-most-once" as const},
     {...common,id:EVIDENCE_READ_CAPABILITY_ID,version:"1.0.0",name:"Read evidence custody metadata",
       description:"Read minimized metadata, hashes and custody state for one server-selected evidence item. No original content, no download and no security guarantee.",
       inputs:{schema:evidenceReadSchema},outputs:{schema:portOutput({id:idSchema,state:{type:"string"},revision:{type:"integer",minimum:0},redacted_sha256:hashSchema})},
@@ -485,6 +570,125 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
         output.kind!=="breach"||output.state!=="proposed"||!isObject(output.fields)||output.fields.notification_sent!==false||
         typeof output.fields.source_bundle_hash!=="string"||!HASH.test(output.fields.source_bundle_hash)||
         output.external_action!==false||typeof output.record_hash!=="string"||!HASH.test(output.record_hash)) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [ASSET_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.assetRead);
+      const value=closed(input,["asset_id"]);const assetId=id(value.asset_id);
+      const result=await port(ctx,{asset_id:assetId});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.id!==assetId||output.tenant_id!==ctx.tenantId||
+        output.target_ref===undefined||opaque(output.target_ref)!==output.target_ref||
+        !["repository","directory","image","web"].includes(String(output.kind))||
+        typeof output.display_name!=="string"||!["registered","disabled"].includes(String(output.state))||
+        !Number.isInteger(output.revision)||(output.revision as number)<0||typeof output.created_at!=="string") throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [GRANT_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.grantRead);
+      const value=closed(input,["grant_id"]);const grantId=id(value.grant_id);
+      const result=await port(ctx,{grant_id:grantId});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.id!==grantId||output.tenant_id!==ctx.tenantId||
+        typeof output.asset_id!=="string"||!ID.test(output.asset_id)||
+        !["proposed","approved","revoked"].includes(String(output.state))||
+        !Number.isInteger(output.revision)||(output.revision as number)<0||
+        typeof output.proposal_hash!=="string"||!HASH.test(output.proposal_hash)||typeof output.expires_at!=="string") throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [SNAPSHOT_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.snapshotRead);
+      const value=closed(input,["snapshot_id"]);const snapshotId=id(value.snapshot_id);
+      const result=await port(ctx,{snapshot_id:snapshotId});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.id!==snapshotId||output.tenant_id!==ctx.tenantId||
+        typeof output.asset_id!=="string"||!ID.test(output.asset_id)||
+        typeof output.grant_id!=="string"||!ID.test(output.grant_id)||
+        typeof output.manifest_hash!=="string"||!HASH.test(output.manifest_hash)||
+        typeof output.content_hash!=="string"||!HASH.test(output.content_hash)||
+        !["partial","captured_local_files"].includes(String(output.coverage))||
+        !Array.isArray(output.files)||output.files.length>20000||output.files.some(f=>!isObject(f))) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [FINDINGS_HISTORY_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.findingHistoryRead);
+      const value=closed(input,["finding_id","limit","after"]);const findingId=hash(value.finding_id);
+      const limit=value.limit===undefined?50:integer(value.limit,1,100);
+      const after=optional(value.after,id);
+      const result=await port(ctx,{finding_id:findingId,limit,...(after===undefined?{}:{after})});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||!isObject(output.finding)||output.finding.id!==findingId||typeof output.finding.state!=="string"||
+        !Array.isArray(output.observations)||output.observations.length>100||output.observations.some(o=>!isObject(o))||
+        !(output.next_cursor===null||(typeof output.next_cursor==="string"&&ID.test(output.next_cursor)))||
+        typeof output.notice!=="string") throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [REPORT_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.reportRead);
+      const value=closed(input,["report_id"]);const reportId=id(value.report_id);
+      const result=await port(ctx,{report_id:reportId});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.id!==reportId||output.tenant_id!==ctx.tenantId||
+        output.security_guarantee!==false||typeof output.coverage_status!=="string"||!isObject(output.summary)) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [AUDIT_INTEGRITY_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.integrityRead);
+      const value=closed(input,[]);if(Reflect.ownKeys(value).length!==0) throw Error("SECURITY_CLOSED_INPUT");
+      const result=await port(ctx,{});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||typeof output.valid!=="boolean"||
+        !Number.isInteger(output.checked_events)||(output.checked_events as number)<0) throw Error("SECURITY_RESULT_INVALID");
+      if(output.valid){
+        if(typeof output.last_hash!=="string"||!HASH.test(output.last_hash)) throw Error("SECURITY_RESULT_INVALID");
+      }else if(!Number.isInteger(output.failure_sequence)||(output.failure_sequence as number)<0) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [BUDGET_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.budgetRead);
+      const value=closed(input,[]);if(Reflect.ownKeys(value).length!==0) throw Error("SECURITY_CLOSED_INPUT");
+      const result=await port(ctx,{});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.tenant_id!==ctx.tenantId||
+        !["not_configured","policy_changed","frozen","exhausted","warning","available"].includes(String(output.status))||
+        output.currency!=="EUR"||output.security_controls_degraded!==false) throw Error("SECURITY_RESULT_INVALID");
+      if(output.status!=="not_configured"){
+        if(typeof output.period!=="string"||output.provider_billing_connected!==false) throw Error("SECURITY_RESULT_INVALID");
+        for(const key of ["cap_cents","fixed_commitment_cents","reserve_margin_cents","spent_cents","reserved_cents","available_cents","overrun_cents"])
+          if(!Number.isInteger(output[key])||(output[key] as number)<0) throw Error("SECURITY_RESULT_INVALID");
+      }
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [GOVERNANCE_SOURCES_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.governanceSourcesRead);
+      const value=closed(input,[]);if(Reflect.ownKeys(value).length!==0) throw Error("SECURITY_CLOSED_INPUT");
+      const result=await port(ctx,{});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.legal_certification!==false||
+        typeof output.source_bundle_hash!=="string"||!HASH.test(output.source_bundle_hash)||
+        typeof output.version!=="string"||typeof output.observed_on!=="string"||typeof output.review_valid_until!=="string"||
+        !Array.isArray(output.sources)||output.sources.length>50||output.sources.some(s=>!isObject(s))) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [AGENT_MANIFESTS_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.agentManifestsRead);
+      const value=closed(input,[]);if(Reflect.ownKeys(value).length!==0) throw Error("SECURITY_CLOSED_INPUT");
+      const result=await port(ctx,{});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||!Array.isArray(output.manifests)||output.manifests.length>100||
+        output.manifests.some(m=>!isObject(m))||typeof output.coverage!=="string"||output.general_executor!==false) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [JOB_CANCEL_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.jobCancel);
+      const value=closed(input,["job_id","expected_revision"]);
+      const request:JobCancelInput={job_id:id(value.job_id),expected_revision:integer(value.expected_revision,0,Number.MAX_SAFE_INTEGER)};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.id!==request.job_id||output.tenant_id!==ctx.tenantId||
+        !JOB_STATES.includes(String(output.state) as typeof JOB_STATES[number])||typeof output.tool!=="string"||
+        !Number.isInteger(output.revision)||(output.revision as number)<0||typeof output.cancel_requested!=="boolean"||
+        !(output.result_hash===null||(typeof output.result_hash==="string"&&HASH.test(output.result_hash)))) throw Error("SECURITY_RESULT_INVALID");
       return {outcome:"confirmed",...portResult(result,ctx)};
     },
     [FINDINGS_TRIAGE_CAPABILITY_ID]:async(input,ctx)=>{

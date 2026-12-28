@@ -195,6 +195,31 @@ return {id:r.id,asset_id:r.asset_id,state:r.state,severity:str(r.severity,/^(inf
   const target=id(value);
   return this.#request('GET',`governance/records/${target}`,v=>{const r=this.#record(v);if(r.id!==target)throw Error('contract');return r;});
  }
+ asset(value:string):Promise<Asset>{
+  const target=id(value);
+  return this.#request('GET',`assets/${target}`,v=>{const r=asset(v);if(r.id!==target||r.tenant_id!==this.#tenant)throw Error('contract');return r;});
+ }
+ grant(value:string):Promise<RecordValue>{
+  const target=id(value);
+  return this.#request('GET',`grants/${target}`,v=>{const r=object(v);if(r.id!==target||r.tenant_id!==this.#tenant||!['proposed','approved','revoked'].includes(String(r.state))||integer(r.revision)<0)throw Error('contract');id(r.asset_id);str(r.proposal_hash,/^[a-f0-9]{64}$/);str(r.expires_at);return r;});
+ }
+ snapshot(value:string):Promise<RecordValue>{
+  const target=id(value);
+  return this.#request('GET',`snapshots/${target}`,v=>{const r=object(v);if(r.id!==target||r.tenant_id!==this.#tenant||!['partial','captured_local_files'].includes(String(r.coverage)))throw Error('contract');id(r.asset_id);id(r.grant_id);str(r.manifest_hash,/^[a-f0-9]{64}$/);str(r.content_hash,/^[a-f0-9]{64}$/);if(!Array.isArray(r.files)||r.files.length>20000||r.files.some(f=>{try{object(f);return false;}catch{return true;}}))throw Error('contract');return r;});
+ }
+ findingHistory(findingId:string,options:unknown={}):Promise<RecordValue>{
+  const finding=hash(findingId);const p=closed(options,['limit','after']);const limit=p.limit===undefined?50:integer(p.limit,100);if(limit<1)throw new CyberError('validation',422);const after=p.after===undefined?'':id(p.after);
+  return this.#request('GET',`findings/${finding}/history?limit=${limit}&after=${after}`,v=>{const r=closed(v,['finding','observations','next_cursor','notice']);const f=object(r.finding);if(f.id!==finding||typeof f.state!=='string')throw Error('contract');if(!Array.isArray(r.observations)||r.observations.length>100)throw Error('contract');if(!(r.next_cursor===null||(typeof r.next_cursor==='string'&&/^[a-f0-9]{32}$/.test(r.next_cursor))))throw Error('contract');if(typeof r.notice!=='string')throw Error('contract');return r;});
+ }
+ auditIntegrity():Promise<RecordValue>{
+  return this.#request('GET','audit/integrity',v=>{const r=closed(v,['valid','checked_events','last_hash','failure_sequence','limitation']);if(typeof r.valid!=='boolean')throw Error('contract');integer(r.checked_events);if(r.valid){str(r.last_hash,/^[a-f0-9]{64}$/);}else{integer(r.failure_sequence);}return r;});
+ }
+ governanceSources():Promise<RecordValue>{
+  return this.#request('GET','governance/sources',v=>{const r=object(v);if(r.legal_certification!==false)throw Error('contract');str(r.source_bundle_hash,/^[a-f0-9]{64}$/);str(r.version);str(r.observed_on);str(r.review_valid_until);if(!Array.isArray(r.sources)||r.sources.length>50)throw Error('contract');return r;});
+ }
+ agentManifests():Promise<RecordValue>{
+  return this.#request('GET','agents',v=>{const r=closed(v,['manifests','coverage','general_executor']);if(!Array.isArray(r.manifests)||r.manifests.length>100||r.general_executor!==false||typeof r.coverage!=='string')throw Error('contract');return r;});
+ }
  #record(v:unknown):RecordValue{
   const r=object(v);id(r.id);if(r.tenant_id!==this.#tenant)throw Error('contract');str(r.kind);integer(r.revision);return r;
  }

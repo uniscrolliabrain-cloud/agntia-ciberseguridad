@@ -1,16 +1,16 @@
 {
   "generator": "typescript/scripts/provenance.mjs",
   "name": "@agntia/ciberseguridad",
-  "version": "0.1.0-alpha.6",
+  "version": "0.1.0-alpha.7",
   "files": {
-    "README.md": "c72cee2b227aefc9641ab4662bc63e7e18d8d5a1db82e43640ebef2f93229c76",
-    "package.json": "553b18266720e997c61ad29fdb56d0f1f8588e710e34905629321fb790f8a544",
+    "README.md": "97236859ce7dfb49ce2275fd1628d92725745bd34ec6d3491781c11798a60122",
+    "package.json": "e97690efbaece997d0f17d50c9259d4d2374849e16ecba3ab33aada25b192a19",
     "dist/agent-tools.d.ts": "96a9f9a20fd3bf4f770afa51c70f95535745bc66c780a31fb204859e638d6bdc",
     "dist/agent-tools.js": "6f6a2d8f1656c32d799f1106b3e7dae07f9fdff1721727f36f4dc073f0a6cfbe",
-    "dist/capability-package.d.ts": "3feccfc8d7eaa11ddf42794bf0b250c6260b49a32190c758eb23c3569db9cc2e",
-    "dist/capability-package.js": "213ade39ffc75b323437a50c527c32c18c0cd527460495a81ee5f8b20e42e1c9",
-    "dist/client.d.ts": "6b8bc4143ca646d9d9f1e9bbc52574e5483d4c6d2213864e2caaec731f9e948c",
-    "dist/client.js": "9ab0e909acbcb9e32c75527e409ea5714c683ca49f13b4126c44d50af3ddba14",
+    "dist/capability-package.d.ts": "e33f955e14a2502ddcb0c044377c15e3ecdf0403c5ece45d9585e8ff3c886011",
+    "dist/capability-package.js": "1b4e977864c3e78beb8fbaa8647f09612cae913a450fdba19bb671bfb120dbbd",
+    "dist/client.d.ts": "e8ba8f1b1326f9b18378b9cbd078449f67d0147d6d5c3fb9a5016ea4cffa9799",
+    "dist/client.js": "262110ffd72c8528746018356d847e1c7211e52114b7063082d017b2a019b827",
     "dist/code-projections.d.ts": "9c5e8fa4dbf26186fc3cfd1dd907d0b936e390a8048c97cca9e1eafc757a1277",
     "dist/code-projections.js": "9c5e8fa4dbf26186fc3cfd1dd907d0b936e390a8048c97cca9e1eafc757a1277",
     "dist/config-evaluation.d.ts": "41e164f6f22d18c4c87c43aeda0abd33ee20e4152c91384ddc4902e0e6912d0c",
@@ -28,5 +28,5 @@
     "dist/retest-projection.d.ts": "04790e023cd1304d006a75b7b8ccd9d00875c45195c2947fd25cf460c982286d",
     "dist/retest-projection.js": "fd997cb27694723ecedf7eac2b8535579c6e1f3135fc4b281a8355ae39245d0c"
   },
-  "content_digest": "d6d3c04cdf875dee6133cfce5495f5070096b2b8c0be14f956cab297ff066c99"
+  "content_digest": "d109a9bb7eed03d0f86ab8bfaff878228d71773be57cfdb1cab8dc1eac36df9b"
 }

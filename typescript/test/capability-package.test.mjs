@@ -29,8 +29,8 @@ const fullPorts=(overrides={})=>({
 
 test("manifest and executors match, pure evaluation never calls host",async()=>{
  let calls=0;const p=createCyberCapabilityPackage({read:async()=>{calls++;throw Error("unexpected");}});
- assert.equal(p.manifest.version,PACKAGE_VERSION);assert.equal(p.manifest.version,"0.1.0-alpha.6");
- assert.equal(p.manifest.capabilities.length,22);
+ assert.equal(p.manifest.version,PACKAGE_VERSION);assert.equal(p.manifest.version,"0.1.0-alpha.7");
+ assert.equal(p.manifest.capabilities.length,32);
  assert.deepEqual(p.manifest.capabilities.map(x=>x.id).sort(),Object.keys(p.executors).sort());
  const a=await p.executors[CONFIGURATION_CAPABILITY_ID](snapshot,ctx());
  const b=await p.executors[CONFIGURATION_CAPABILITY_ID](snapshot,ctx());

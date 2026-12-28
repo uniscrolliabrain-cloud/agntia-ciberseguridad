@@ -29,8 +29,8 @@ try{
  writeFileSync(join(dir,"verify.mjs"),`import assert from "node:assert/strict";
 import {createCyberCapabilityPackage} from "@agntia/ciberseguridad/capability-package";
 const p=createCyberCapabilityPackage({read:async()=>{throw Error("offline only");}});
-assert.equal(p.manifest.capabilities.length,22);
-assert.equal(p.manifest.version,"0.1.0-alpha.6");
+assert.equal(p.manifest.capabilities.length,32);
+assert.equal(p.manifest.version,"0.1.0-alpha.7");
 assert.deepEqual(p.manifest.capabilities.map(x=>x.id).sort(),Object.keys(p.executors).sort());
 const ctx={tenantId:"fixture",actorId:"fixture",idempotencyKey:"fixture-claim",signal:new AbortController().signal};
 const result=await p.executors["security.configuration.evaluate"]({schema_version:1,mfa_required:true,tls_required:true,public_admin_access:false,audit_logging_enabled:null,backups_encrypted:true},ctx);
@@ -38,6 +38,9 @@ assert.equal(result.output.status,"incomplete");assert.equal(result.output.secur
 await assert.rejects(p.executors["security.audit.preview"]({asset_id:"a".repeat(32),grant_id:"b".repeat(32),profile:"static_read",requests:1,maximum_cost_cents:0},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
 await assert.rejects(p.executors["security.scan.secrets"]({asset_id:"a".repeat(32),grant_id:"b".repeat(32),snapshot_id:"d".repeat(32),snapshot_hash:"e".repeat(64),expected_grant_revision:1,max_attempts:1,maximum_cost_cents:0},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
 await assert.rejects(p.executors["security.metrics.read"]({},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
+await assert.rejects(p.executors["security.asset.read"]({asset_id:"a".repeat(32)},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
+await assert.rejects(p.executors["security.audit.integrity.read"]({},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
+await assert.rejects(p.executors["security.job.cancel"]({job_id:"a".repeat(32),expected_revision:0},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
 const withPort=createCyberCapabilityPackage({read:async()=>{throw Error("offline only");},auditPreview:async()=>({tenantId:"fixture",actorId:"fixture",receiptRef:"c".repeat(32),securityGuarantee:false,output:{status:"preflight_passed",security_scan_executed:false,budget_reserved:false}})});
 const preview=await withPort.executors["security.audit.preview"]({asset_id:"a".repeat(32),grant_id:"b".repeat(32),profile:"static_read",requests:1,maximum_cost_cents:0},ctx);
 assert.equal(preview.outcome,"confirmed");assert.equal(preview.externalRef,"c".repeat(32));`);
