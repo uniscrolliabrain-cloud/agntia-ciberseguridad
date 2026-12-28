@@ -1,0 +1,92 @@
+[
+  {
+    "id": "21.01",
+    "name": "Revisar acceso",
+    "description": "Inventario autorizado de activos y alcance",
+    "capability": "assets.read",
+    "status": "partial",
+    "effect": false,
+    "ragRefs": [
+      "docs/convergence/MT02.md"
+    ],
+    "prompt": "Explica revisar acceso usando únicamente evidencia autorizada. No declares éxito sin recibo.",
+    "phases": [
+      "explanation",
+      "parameter_request",
+      "blocked_explanation",
+      "result_explanation"
+    ]
+  },
+  {
+    "id": "21.02",
+    "name": "Verificar permisos",
+    "description": "Preflight de delegación vigente",
+    "capability": "assets.read",
+    "status": "partial",
+    "effect": false,
+    "ragRefs": [
+      "docs/convergence/MT02.md"
+    ],
+    "prompt": "Explica verificar permisos usando únicamente evidencia autorizada. No declares éxito sin recibo.",
+    "phases": [
+      "explanation",
+      "parameter_request",
+      "blocked_explanation",
+      "result_explanation"
+    ]
+  },
+  {
+    "id": "21.03",
+    "name": "Auditar autorizado",
+    "description": "Hallazgos existentes; no inicia escaneo",
+    "capability": "findings.read",
+    "status": "partial",
+    "effect": false,
+    "ragRefs": [
+      "docs/convergence/MT02.md"
+    ],
+    "prompt": "Explica auditar autorizado usando únicamente evidencia autorizada. No declares éxito sin recibo.",
+    "phases": [
+      "explanation",
+      "parameter_request",
+      "blocked_explanation",
+      "result_explanation"
+    ]
+  },
+  {
+    "id": "21.04",
+    "name": "Verificar backup",
+    "description": "Evidencia de restauración pendiente de adaptador",
+    "capability": null,
+    "status": "unmapped",
+    "effect": false,
+    "ragRefs": [
+      "docs/convergence/MT02.md"
+    ],
+    "prompt": "Explica verificar backup usando únicamente evidencia autorizada. No declares éxito sin recibo.",
+    "phases": [
+      "explanation",
+      "parameter_request",
+      "blocked_explanation",
+      "result_explanation"
+    ]
+  },
+  {
+    "id": "21.05",
+    "name": "Gestionar incidente",
+    "description": "Estado de trabajos existentes; no remediación",
+    "capability": "jobs.read",
+    "status": "partial",
+    "effect": false,
+    "ragRefs": [
+      "docs/convergence/MT02.md"
+    ],
+    "prompt": "Explica gestionar incidente usando únicamente evidencia autorizada. No declares éxito sin recibo.",
+    "phases": [
+      "explanation",
+      "parameter_request",
+      "blocked_explanation",
+      "result_explanation"
+    ]
+  }
+]
