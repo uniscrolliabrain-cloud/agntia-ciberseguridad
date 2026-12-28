@@ -26,6 +26,18 @@ _HOST_CAPABILITIES = {
     "security.fraud.message.evaluate": "governance.propose",
     "security.incident.open": "governance.propose",
     "security.remediation.propose": "governance.propose",
+    "security.scan.secrets": "jobs.submit",
+    "security.scan.dependencies": "jobs.submit",
+    "security.scan.source": "jobs.submit",
+    "security.scan.container": "jobs.submit",
+    "security.evidence.read": "evidence.read",
+    "security.metrics.read": "jobs.read",
+    "security.notes.propose": "notes.propose",
+    "security.assets.register": "assets.register",
+    "security.incident.timeline.read": "governance.read",
+    "security.privacy.review": "privacy.propose",
+    "security.privacy.breach.prepare": "privacy.propose",
+    "security.findings.triage": "reviews.propose",
 }
 
 

@@ -27,3 +27,14 @@ uso se entrega al cliente del agente, que solo puede ejecutar lecturas nominadas
 La delegación caduca como máximo en cinco minutos y se consume en el primer uso.
 Ninguno de estos métodos se expone como herramienta de modelo ni como ruta del
 BFF Hono.
+
+Desde `0.1.0-alpha.6` la factoría `@agntia/ciberseguridad/capability-package`
+expone 22 capacidades C8: las 10 anteriores más escaneos (`secrets`,
+`dependencies`, `source`, `container` sobre el puerto de auditoría existente),
+lectura de evidencia y métricas, propuesta de notas, alta de activos, línea
+temporal de incidente, revisión de privacidad, preparación de brecha y triaje
+de hallazgos. Todas usan entrada cerrada, puertos tipados deny-by-default y
+salida validada; ninguna aprueba, ejecuta acciones externas ni amplía permisos.
+El SDK añade los métodos de cliente correspondientes (`evidence`, `operations`,
+`proposeNote`, `registerAsset`, `privacyRequest`, `prepareBreach`,
+`proposeReview`) y mantiene la exportación `./code-projections`.

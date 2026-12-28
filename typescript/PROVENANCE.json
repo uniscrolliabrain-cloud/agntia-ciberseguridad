@@ -1,22 +1,32 @@
 {
   "generator": "typescript/scripts/provenance.mjs",
   "name": "@agntia/ciberseguridad",
-  "version": "0.1.0-alpha.5",
+  "version": "0.1.0-alpha.6",
   "files": {
-    "README.md": "346c09625f5314a24b4ad6d670ab9758ce823244ff705b301405bb6f08bf399c",
-    "package.json": "54710d1382b0aae6c2ee245563dfb41bddaf7bfed0fb5a66f388a763657b2377",
+    "README.md": "c72cee2b227aefc9641ab4662bc63e7e18d8d5a1db82e43640ebef2f93229c76",
+    "package.json": "553b18266720e997c61ad29fdb56d0f1f8588e710e34905629321fb790f8a544",
     "dist/agent-tools.d.ts": "96a9f9a20fd3bf4f770afa51c70f95535745bc66c780a31fb204859e638d6bdc",
     "dist/agent-tools.js": "6f6a2d8f1656c32d799f1106b3e7dae07f9fdff1721727f36f4dc073f0a6cfbe",
-    "dist/capability-package.d.ts": "e52b98380a90ed1c4c24fb5124cdd291ff838bb8306db4bc0229e9d1afa75857",
-    "dist/capability-package.js": "5254c4635133f6de9fe9a743c0a6a4252b2cbd57a8eee39723f103a863a0075e",
-    "dist/client.d.ts": "57374abd90da1b18379267d88eb3f1a4a658fe28708b3ca59ad8ae87dfc75b02",
-    "dist/client.js": "e934000c30339476afe7ea7fd8cfada93922644580a2b82809e123d0d273ec2c",
+    "dist/capability-package.d.ts": "3feccfc8d7eaa11ddf42794bf0b250c6260b49a32190c758eb23c3569db9cc2e",
+    "dist/capability-package.js": "213ade39ffc75b323437a50c527c32c18c0cd527460495a81ee5f8b20e42e1c9",
+    "dist/client.d.ts": "6b8bc4143ca646d9d9f1e9bbc52574e5483d4c6d2213864e2caaec731f9e948c",
+    "dist/client.js": "9ab0e909acbcb9e32c75527e409ea5714c683ca49f13b4126c44d50af3ddba14",
+    "dist/code-projections.d.ts": "9c5e8fa4dbf26186fc3cfd1dd907d0b936e390a8048c97cca9e1eafc757a1277",
+    "dist/code-projections.js": "9c5e8fa4dbf26186fc3cfd1dd907d0b936e390a8048c97cca9e1eafc757a1277",
     "dist/config-evaluation.d.ts": "41e164f6f22d18c4c87c43aeda0abd33ee20e4152c91384ddc4902e0e6912d0c",
     "dist/config-evaluation.js": "2e8f7af3b2a7a1f580d83017fb6983cb580b0d3dc97557b3ca06349980dc4959",
     "dist/contracts.d.ts": "0b30e369c97156ea1909cfdd686c83e181c72c9a66d7d0b04771befb3f99ea51",
     "dist/contracts.js": "763cf87e573f04adba9a08b56b6697bd49efecd2bee694740f107159f1a24e57",
     "dist/hono.d.ts": "fb36f2277f5fee2f613c09895523c4d9f9db2080d37f60fa1d480fdc0ac3e025",
-    "dist/hono.js": "4339a701df0fc9a06cf4bc52d2227ae8d35b3dd73e73be67246c1d1f08991fd0"
+    "dist/hono.js": "4339a701df0fc9a06cf4bc52d2227ae8d35b3dd73e73be67246c1d1f08991fd0",
+    "dist/job-projection.d.ts": "6fe22b49637df8eeeacee3928486ca127215ba2469e5404312b10281b7a218af",
+    "dist/job-projection.js": "eb08871d4671933c1943dc7049f2ed136bcc53bca7ebadff68dc26661c5ad927",
+    "dist/remediation-projection.d.ts": "83eba64950b1a4ffbcb6d2265c305fd206cba9ef042421fbef17f455bda37fa0",
+    "dist/remediation-projection.js": "235d1764c4fa0d76a00c891d3a81dda5845341b7ef746ba2e36892eb8e9f68e4",
+    "dist/report-summary.d.ts": "d4cf862dfb6a7519f6b3a6735dec758e86883edbb143a1c2e064e6c27df4786b",
+    "dist/report-summary.js": "e680f486c7f1d0a64b82f970a1d8b13179b40b6b7f515b177b4752964a0f2895",
+    "dist/retest-projection.d.ts": "04790e023cd1304d006a75b7b8ccd9d00875c45195c2947fd25cf460c982286d",
+    "dist/retest-projection.js": "fd997cb27694723ecedf7eac2b8535579c6e1f3135fc4b281a8355ae39245d0c"
   },
-  "content_digest": "7b0dde87b5b82b55c41e0033534364900edfbd7387a597efd30328dd538ceb71"
+  "content_digest": "d6d3c04cdf875dee6133cfce5495f5070096b2b8c0be14f956cab297ff066c99"
 }

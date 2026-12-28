@@ -1,7 +1,6 @@
 import { evaluateConfiguration } from "./config-evaluation.js";
 
-export const PACKAGE_VERSION = "0.1.0-alpha.5" as const;
-
+export const PACKAGE_VERSION = "0.1.0-alpha.6" as const;
 export interface CyberExecutionContext {
   tenantId: string; actorId: string; idempotencyKey: string; signal: AbortSignal;
 }
@@ -25,6 +24,36 @@ export interface AuditSubmitInput {
   snapshot_hash: string; expected_grant_revision: number;
   profile?: "static_read"; tool: "gitleaks" | "osv" | "semgrep" | "trivy";
   max_attempts: number; maximum_cost_cents: 0;
+}
+export interface EvidenceReadInput { evidence_id: string; }
+export interface NotesProposeInput {
+  resource_id: string; category: "review_required" | "remediation_candidate";
+  text: string; flow_ids?: string[];
+}
+export interface AssetRegisterInput {
+  target_ref: string; kind: "repository" | "directory" | "image" | "web";
+  display_name: string;
+}
+export interface IncidentTimelineReadInput { record_id: string; }
+export interface PrivacyReviewTarget { evidence_id: string; expected_revision: number; }
+export interface PrivacyReviewInput {
+  action: "restrict" | "release_restriction" | "delete" | "export_metadata";
+  targets: PrivacyReviewTarget[]; legal_basis_ref: string; purpose_ref: string;
+}
+export interface PrivacyBreachPrepareInput {
+  resource_id: string; owner_ref: string; detected_at: string; awareness_at?: string;
+  personal_data?: "unknown" | "yes" | "no";
+  breach_confirmed?: "unknown" | "yes" | "no";
+  gdpr_role?: "unknown" | "controller" | "processor" | "both";
+  risk?: "unknown" | "unlikely" | "risk" | "high";
+  affected_count?: number; category_refs?: string[];
+}
+export interface FindingsTriageInput {
+  finding_id: string; expected_finding_revision: number;
+  action: "confirm" | "false_positive" | "accept_risk" | "suppress" | "mark_remediated" | "verify_fixed" | "set_context";
+  reason: string; evidence_ids: string[]; expires_at?: string; retest_job_id?: string; owner_ref?: string;
+  due_at?: string; exposure?: "unknown" | "internal" | "public";
+  sensitivity?: "unknown" | "ordinary" | "sensitive";
 }
 export interface FraudMessageInput {
   sender: string; reply_to?: string; claimed_url?: string;
@@ -59,6 +88,14 @@ export interface CyberPackagePorts {
   incidentOpen?(ctx: CyberExecutionContext, input: IncidentOpenInput): Promise<CyberPortResult>;
   remediationPropose?(ctx: CyberExecutionContext, input: RemediationProposeInput): Promise<CyberPortResult>;
   reportGenerate?(ctx: CyberExecutionContext, input: ReportGenerateInput): Promise<CyberPortResult>;
+  evidenceRead?(ctx: CyberExecutionContext, input: EvidenceReadInput): Promise<CyberPortResult>;
+  metricsRead?(ctx: CyberExecutionContext, input: Record<string, never>): Promise<CyberPortResult>;
+  notesPropose?(ctx: CyberExecutionContext, input: NotesProposeInput): Promise<CyberPortResult>;
+  assetRegister?(ctx: CyberExecutionContext, input: AssetRegisterInput): Promise<CyberPortResult>;
+  incidentTimelineRead?(ctx: CyberExecutionContext, input: IncidentTimelineReadInput): Promise<CyberPortResult>;
+  privacyReview?(ctx: CyberExecutionContext, input: PrivacyReviewInput): Promise<CyberPortResult>;
+  privacyBreachPrepare?(ctx: CyberExecutionContext, input: PrivacyBreachPrepareInput): Promise<CyberPortResult>;
+  findingsTriage?(ctx: CyberExecutionContext, input: FindingsTriageInput): Promise<CyberPortResult>;
 }
 
 export const CONFIGURATION_CAPABILITY_ID = "security.configuration.evaluate" as const;
@@ -68,11 +105,29 @@ export const FRAUD_EVALUATE_CAPABILITY_ID = "security.fraud.message.evaluate" as
 export const INCIDENT_OPEN_CAPABILITY_ID = "security.incident.open" as const;
 export const REMEDIATION_PROPOSE_CAPABILITY_ID = "security.remediation.propose" as const;
 export const REPORT_GENERATE_CAPABILITY_ID = "security.report.generate" as const;
+export const EVIDENCE_READ_CAPABILITY_ID = "security.evidence.read" as const;
+export const METRICS_READ_CAPABILITY_ID = "security.metrics.read" as const;
+export const NOTES_PROPOSE_CAPABILITY_ID = "security.notes.propose" as const;
+export const ASSET_REGISTER_CAPABILITY_ID = "security.assets.register" as const;
+export const INCIDENT_TIMELINE_READ_CAPABILITY_ID = "security.incident.timeline.read" as const;
+export const PRIVACY_REVIEW_CAPABILITY_ID = "security.privacy.review" as const;
+export const PRIVACY_BREACH_PREPARE_CAPABILITY_ID = "security.privacy.breach.prepare" as const;
+export const FINDINGS_TRIAGE_CAPABILITY_ID = "security.findings.triage" as const;
+export const SCAN_SECRETS_CAPABILITY_ID = "security.scan.secrets" as const;
+export const SCAN_DEPENDENCIES_CAPABILITY_ID = "security.scan.dependencies" as const;
+export const SCAN_SOURCE_CAPABILITY_ID = "security.scan.source" as const;
+export const SCAN_CONTAINER_CAPABILITY_ID = "security.scan.container" as const;
 
 const readSpecs = [
   ["security.assets.read", "assets.read"],
   ["security.findings.read", "findings.read"],
   ["security.jobs.read", "jobs.read"],
+] as const;
+const scanSpecs = [
+  [SCAN_SECRETS_CAPABILITY_ID, "gitleaks", "Scan an authorized snapshot for secrets with the pinned Gitleaks adapter"],
+  [SCAN_DEPENDENCIES_CAPABILITY_ID, "osv", "Scan an authorized snapshot for vulnerable dependencies with the pinned OSV adapter"],
+  [SCAN_SOURCE_CAPABILITY_ID, "semgrep", "Scan an authorized snapshot with the pinned Semgrep rules"],
+  [SCAN_CONTAINER_CAPABILITY_ID, "trivy", "Scan an authorized image or IaC snapshot with the pinned Trivy adapter"],
 ] as const;
 const fields = ["mfa_required","tls_required","public_admin_access","audit_logging_enabled","backups_encrypted"] as const;
 const emptySchema = {type:"object",properties:{},additionalProperties:false};
@@ -84,8 +139,13 @@ const hashSchema = {type:"string",pattern:"^[a-f0-9]{64}$"};
 const opaqueSchema = {type:"string",pattern:"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"};
 const common = {kind:"tool" as const,permissions:[],cost:{},retryable:false,compensatable:false,tags:["security","child-repository"]};
 const write = (target: string) => [{kind:"write" as const,target,reversible:false}];
+const readEffect = (target: string) => [{kind:"read" as const,target,reversible:true}];
 const receiptSchema = {type:"object",required:["receiptRef","securityGuarantee"],
   properties:{receiptRef:idSchema,securityGuarantee:{const:false}}};
+const portOutput = (properties: Record<string, unknown>, required: string[] = []) => ({
+  ...receiptSchema, required: [...receiptSchema.required, ...required],
+  properties: {...receiptSchema.properties, ...properties},
+});
 
 const previewSchema = {type:"object",additionalProperties:false,
   required:["asset_id","grant_id","profile","requests","maximum_cost_cents"],
@@ -97,6 +157,43 @@ const submitSchema = {type:"object",additionalProperties:false,
     snapshot_hash:hashSchema,expected_grant_revision:{type:"integer",minimum:0},
     profile:{const:"static_read"},tool:{enum:["gitleaks","osv","semgrep","trivy"]},
     max_attempts:{type:"integer",minimum:1,maximum:3},maximum_cost_cents:{const:0}}};
+const scanSchema = {type:"object",additionalProperties:false,
+  required:["asset_id","grant_id","snapshot_id","snapshot_hash","expected_grant_revision","max_attempts","maximum_cost_cents"],
+  properties:{schema_version:{const:1},asset_id:idSchema,grant_id:idSchema,snapshot_id:idSchema,
+    snapshot_hash:hashSchema,expected_grant_revision:{type:"integer",minimum:0},
+    profile:{const:"static_read"},max_attempts:{type:"integer",minimum:1,maximum:3},maximum_cost_cents:{const:0}}};
+const evidenceReadSchema = {type:"object",additionalProperties:false,required:["evidence_id"],properties:{evidence_id:idSchema}};
+const incidentTimelineSchema = {type:"object",additionalProperties:false,required:["record_id"],properties:{record_id:idSchema}};
+const notesProposeSchema = {type:"object",additionalProperties:false,required:["resource_id","category","text"],
+  properties:{resource_id:idSchema,category:{enum:["review_required","remediation_candidate"]},
+    text:{type:"string",minLength:5,maxLength:500},flow_ids:{type:"array",maxItems:5,items:idSchema}}};
+const assetRegisterSchema = {type:"object",additionalProperties:false,required:["target_ref","kind","display_name"],
+  properties:{target_ref:opaqueSchema,kind:{enum:["repository","directory","image","web"]},
+    display_name:{type:"string",minLength:2,maxLength:160}}};
+const privacyReviewSchema = {type:"object",additionalProperties:false,
+  required:["action","targets","legal_basis_ref","purpose_ref"],
+  properties:{action:{enum:["restrict","release_restriction","delete","export_metadata"]},
+    targets:{type:"array",minItems:1,maxItems:10,items:{type:"object",additionalProperties:false,
+      required:["evidence_id","expected_revision"],properties:{evidence_id:idSchema,expected_revision:{type:"integer",minimum:0}}}},
+    legal_basis_ref:opaqueSchema,purpose_ref:opaqueSchema}};
+const privacyBreachSchema = {type:"object",additionalProperties:false,
+  required:["resource_id","owner_ref","detected_at"],
+  properties:{resource_id:idSchema,owner_ref:opaqueSchema,detected_at:{type:"string"},
+    awareness_at:{type:"string"},personal_data:{enum:["unknown","yes","no"]},
+    breach_confirmed:{enum:["unknown","yes","no"]},
+    gdpr_role:{enum:["unknown","controller","processor","both"]},
+    risk:{enum:["unknown","unlikely","risk","high"]},
+    affected_count:{type:"integer",minimum:0,maximum:100000000},
+    category_refs:{type:"array",maxItems:10,items:opaqueSchema}}};
+const findingsTriageSchema = {type:"object",additionalProperties:false,
+  required:["finding_id","expected_finding_revision","action","reason","evidence_ids"],
+  properties:{finding_id:hashSchema,expected_finding_revision:{type:"integer",minimum:0},
+    action:{enum:["confirm","false_positive","accept_risk","suppress","mark_remediated","verify_fixed","set_context"]},
+    reason:{type:"string",minLength:5,maxLength:1000},
+    evidence_ids:{type:"array",minItems:1,maxItems:20,items:idSchema},
+    expires_at:{type:"string"},retest_job_id:idSchema,owner_ref:opaqueSchema,due_at:{type:"string"},
+    exposure:{enum:["unknown","internal","public"]},
+    sensitivity:{enum:["unknown","ordinary","sensitive"]}}};
 const fraudSchema = {type:"object",additionalProperties:false,required:["sender","evidence_ref"],
   properties:{sender:{type:"string",minLength:3,maxLength:320},
     reply_to:{type:"string",maxLength:320},claimed_url:{type:"string",maxLength:2048},
@@ -131,17 +228,37 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       inputs:{schema:emptySchema},outputs:{},preconditions:["Current host authorization and exact one-use delegation"],
       risk:"medium" as const,sideEffects:[{kind:"read" as const,target:"security",reversible:true},{kind:"external_write" as const,target:"security-delegation",reversible:false}],
       requiresApproval:true,idempotency:"at-most-once" as const})),
+    ...scanSpecs.map(([id,_tool,description])=>({...common,id,version:"1.0.0",name:id,
+      description: description+". Submits a bounded zero-cost durable job; no retry, no external target and no security guarantee.",
+      inputs:{schema:scanSchema},outputs:{schema:portOutput({state:{type:"string"},replayed:{type:"boolean"}},["state","replayed"])},
+      preconditions:["Current host authorization, approved grant, verified snapshot and pinned server tool policy"],
+      sideEffects:write("audit-job"),risk:"medium" as const,requiresApproval:true,idempotency:"idempotent" as const})),
     {...common,id:AUDIT_PREVIEW_CAPABILITY_ID,version:"1.0.0",name:"Preflight an authorized static audit",
       description:"Validate scope, grant and target with an existing server authorizer. No scanner runs and no budget is reserved.",
-      inputs:{schema:previewSchema},outputs:{schema:{...receiptSchema,properties:{...receiptSchema.properties,status:{const:"preflight_passed"},security_scan_executed:{const:false},budget_reserved:{const:false}}}},
+      inputs:{schema:previewSchema},outputs:{schema:portOutput({status:{const:"preflight_passed"},security_scan_executed:{const:false},budget_reserved:{const:false}})},
       preconditions:["Current host authorization, approved grant and server-selected asset"],
       risk:"low" as const,sideEffects:[{kind:"read" as const,target:"audit-preflight",reversible:true}],
       requiresApproval:false,idempotency:"idempotent" as const},
     {...common,id:AUDIT_SUBMIT_CAPABILITY_ID,version:"1.0.0",name:"Submit an authorized static audit job",
       description:"Admit a bounded zero-cost audit job through the existing server when release gates allow it. Idempotency key comes from the host context, never from the prompt.",
-      inputs:{schema:submitSchema},outputs:{schema:{...receiptSchema,properties:{...receiptSchema.properties,state:{type:"string"},replayed:{type:"boolean"}}}},
+      inputs:{schema:submitSchema},outputs:{schema:portOutput({state:{type:"string"},replayed:{type:"boolean"}},["state","replayed"])},
       preconditions:["Current host authorization, approved grant, verified snapshot and tool policy"],
       risk:"medium" as const,sideEffects:write("audit-job"),requiresApproval:true,idempotency:"idempotent" as const},
+    {...common,id:EVIDENCE_READ_CAPABILITY_ID,version:"1.0.0",name:"Read evidence custody metadata",
+      description:"Read minimized metadata, hashes and custody state for one server-selected evidence item. No original content, no download and no security guarantee.",
+      inputs:{schema:evidenceReadSchema},outputs:{schema:portOutput({id:idSchema,state:{type:"string"},revision:{type:"integer",minimum:0},redacted_sha256:hashSchema})},
+      preconditions:["Current host authorization and tenant-scoped evidence item"],
+      risk:"low" as const,sideEffects:readEffect("evidence-metadata"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:METRICS_READ_CAPABILITY_ID,version:"1.0.0",name:"Read tenant operations summary",
+      description:"Read the existing bounded operations summary: job states, queue lag, coverage status and telemetry availability. No raw logs or secrets.",
+      inputs:{schema:emptySchema},outputs:{schema:portOutput({tenant_id:opaqueSchema,coverage_status:{type:"string"},security_guarantee:{const:false}})},
+      preconditions:["Current host authorization for the selected tenant"],
+      risk:"low" as const,sideEffects:readEffect("operations-summary"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:INCIDENT_TIMELINE_READ_CAPABILITY_ID,version:"1.0.0",name:"Read incident timeline metadata",
+      description:"Read one existing incident governance record with workflow state and hashed source references. No containment or notification is performed.",
+      inputs:{schema:incidentTimelineSchema},outputs:{schema:portOutput({id:idSchema,kind:{const:"incident"},record_hash:hashSchema})},
+      preconditions:["Current host authorization and existing tenant-scoped incident record"],
+      risk:"low" as const,sideEffects:readEffect("governance-record"),requiresApproval:false,idempotency:"idempotent" as const},
     {...common,id:FRAUD_EVALUATE_CAPABILITY_ID,version:"1.0.0",name:"Evaluate a supplied message for fraud signals",
       description:"Normalize domains and record offline signals only. No link is visited, no message is sent, no payment or account action occurs, and identity is not determined.",
       inputs:{schema:fraudSchema},outputs:{schema:{...receiptSchema,required:["receiptRef","securityGuarantee","kind","state","signals"],
@@ -153,11 +270,36 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       inputs:{schema:incidentSchema},outputs:{schema:{...receiptSchema,properties:{...receiptSchema.properties,kind:{const:"incident"},workflow_state:{const:"detected"}}}},
       preconditions:["Host authorizes the tenant and references to existing tenant assets/evidence"],
       risk:"medium" as const,sideEffects:write("governance-record"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:PRIVACY_REVIEW_CAPABILITY_ID,version:"1.0.0",name:"Prepare a privacy rights request for human review",
+      description:"Create a privacy rights request record over tenant-scoped evidence. Execution is not started, backups are not reconciled and notification is not sent.",
+      inputs:{schema:privacyReviewSchema},outputs:{schema:portOutput({id:idSchema,kind:{const:"privacy_request"},state:{const:"proposed"},record_hash:hashSchema})},
+      preconditions:["Current host authorization and tenant-scoped evidence revisions"],
+      risk:"medium" as const,sideEffects:write("governance-record"),requiresApproval:true,idempotency:"at-most-once" as const},
+    {...common,id:PRIVACY_BREACH_PREPARE_CAPABILITY_ID,version:"1.0.0",name:"Prepare a breach record for human review",
+      description:"Record a breach preparation case with explicit unknown facts. No notification is sent and no legal deadline is inferred automatically.",
+      inputs:{schema:privacyBreachSchema},outputs:{schema:portOutput({id:idSchema,kind:{const:"breach"},state:{const:"proposed"},record_hash:hashSchema})},
+      preconditions:["Current host authorization and an existing tenant-scoped asset owner"],
+      risk:"medium" as const,sideEffects:write("governance-record"),requiresApproval:true,idempotency:"at-most-once" as const},
     {...common,id:REMEDIATION_PROPOSE_CAPABILITY_ID,version:"1.0.0",name:"Propose a supervised remediation plan",
       description:"Prepare a remediation plan for an authorized synthetic fixture. Candidate stays private; merge and deploy stay disabled.",
       inputs:{schema:remediationSchema},outputs:{schema:{...receiptSchema,properties:{...receiptSchema.properties,kind:{const:"remediation"},merge_enabled:{const:false},deploy_enabled:{const:false}}}},
       preconditions:["Host authorizes the tenant, snapshot, finding and lab fixture scope"],
       risk:"medium" as const,sideEffects:write("governance-record"),requiresApproval:true,idempotency:"at-most-once" as const},
+    {...common,id:ASSET_REGISTER_CAPABILITY_ID,version:"1.0.0",name:"Register a configured asset",
+      description:"Register one asset already configured for the tenant in server settings. No target, URL or credential comes from model input.",
+      inputs:{schema:assetRegisterSchema},outputs:{schema:portOutput({id:idSchema,target_ref:opaqueSchema,kind:{type:"string"},state:{const:"registered"}})},
+      preconditions:["Current host authorization and a server-configured target reference"],
+      risk:"medium" as const,sideEffects:write("asset"),requiresApproval:true,idempotency:"at-most-once" as const},
+    {...common,id:NOTES_PROPOSE_CAPABILITY_ID,version:"1.0.0",name:"Propose a local review note",
+      description:"Propose a zero-cost local review note bound to one server-selected resource and a host-held one-use delegation. No external effect occurs.",
+      inputs:{schema:notesProposeSchema},outputs:{schema:portOutput({id:idSchema,state:{const:"proposed"},external_effect:{const:false},proposal_hash:hashSchema})},
+      preconditions:["Current host authorization and host-held one-use notes.propose delegation"],
+      risk:"medium" as const,sideEffects:write("effect-proposal"),requiresApproval:true,idempotency:"at-most-once" as const},
+    {...common,id:FINDINGS_TRIAGE_CAPABILITY_ID,version:"1.0.0",name:"Propose a finding triage decision",
+      description:"Propose a human-reviewed finding action with expiry windows and reviewed evidence references. The proposal is not approved or applied automatically.",
+      inputs:{schema:findingsTriageSchema},outputs:{schema:portOutput({id:idSchema,state:{const:"proposed"},proposal_hash:hashSchema})},
+      preconditions:["Current host authorization, current finding revision and reviewed evidence"],
+      risk:"medium" as const,sideEffects:write("review-proposal"),requiresApproval:true,idempotency:"at-most-once" as const},
     {...common,id:REPORT_GENERATE_CAPABILITY_ID,version:"1.0.0",name:"Generate a scoped security report",
       description:"Build an immutable, redacted report from existing jobs and evidence. Coverage can be incomplete; no universal security guarantee is made.",
       inputs:{schema:reportSchema},outputs:{schema:{...receiptSchema,properties:{...receiptSchema.properties,coverage_status:{type:"string"},security_guarantee:{const:false}}}},
@@ -184,6 +326,14 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
   }
   function text(value:unknown,min:number,max:number){if(typeof value!=="string"||value.length<min||value.length>max)throw Error("SECURITY_INPUT_INVALID");return value;}
   function id(value:unknown){if(typeof value!=="string"||!ID.test(value))throw Error("SECURITY_INPUT_INVALID");return value;}
+  function hash(value:unknown){if(typeof value!=="string"||!HASH.test(value))throw Error("SECURITY_INPUT_INVALID");return value;}
+  function opaque(value:unknown){if(typeof value!=="string"||!OPAQUE.test(value))throw Error("SECURITY_INPUT_INVALID");return value;}
+  function integer(value:unknown,min:number,max:number){if(!Number.isInteger(value)||(value as number)<min||(value as number)>max)throw Error("SECURITY_INPUT_INVALID");return value as number;}
+  function timestamp(value:unknown){if(typeof value!=="string"||value.length>40||!/(Z|[+-]\d{2}:\d{2})$/.test(value)||!Number.isFinite(Date.parse(value)))throw Error("SECURITY_INPUT_INVALID");return value;}
+  function list<T>(value:unknown,min:number,max:number,parse:(v:unknown)=>T):T[]{
+    if(!Array.isArray(value)||value.length<min||value.length>max)throw Error("SECURITY_INPUT_INVALID");
+    return value.map(parse);
+  }
   function optional<T>(value:unknown,parse:(v:unknown)=>T):T|undefined{return value===undefined?undefined:parse(value);}
   function portResult(result:unknown,ctx:CyberExecutionContext){
     if(!isObject(result)) throw Error("SECURITY_RESULT_INVALID");
@@ -193,6 +343,22 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
     return {output:result.output,externalRef:result.receiptRef};
   }
   function requirePort<T>(port:T|undefined):T { if(typeof port!=="function") throw Error("SECURITY_HOST_PORT_UNAVAILABLE"); return port; }
+  function submitRequest(value:Record<string,unknown>,tool:AuditSubmitInput["tool"]):AuditSubmitInput{
+    if(value.schema_version!==undefined&&value.schema_version!==1) throw Error("SECURITY_INPUT_INVALID");
+    if(value.profile!==undefined&&value.profile!=="static_read") throw Error("SECURITY_INPUT_INVALID");
+    if(value.maximum_cost_cents!==0) throw Error("SECURITY_INPUT_INVALID");
+    const maxAttempts=integer(value.max_attempts,1,3);
+    const expectedRevision=integer(value.expected_grant_revision,0,Number.MAX_SAFE_INTEGER);
+    const snapshotHash=hash(value.snapshot_hash);
+    return {schema_version:1 as const,asset_id:id(value.asset_id),grant_id:id(value.grant_id),snapshot_id:id(value.snapshot_id),
+      snapshot_hash:snapshotHash,expected_grant_revision:expectedRevision,profile:"static_read" as const,
+      tool,max_attempts:maxAttempts,maximum_cost_cents:0 as const};
+  }
+  function checkSubmissionOutput(result:unknown,ctx:CyberExecutionContext){
+    const output=isObject(result)?result.output:undefined;
+    if(!isObject(output)||typeof output.id!=="string"||!ID.test(output.id)||typeof output.replayed!=="boolean") throw Error("SECURITY_RESULT_INVALID");
+    return portResult(result,ctx);
+  }
 
   const executors:Record<string,Executor> = {
     [CONFIGURATION_CAPABILITY_ID]:async(input,ctx)=>{
@@ -207,24 +373,138 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       if(value.profile!=="static_read"||value.maximum_cost_cents!==0||!Number.isInteger(value.requests)||(value.requests as number)<1||(value.requests as number)>1000) throw Error("SECURITY_INPUT_INVALID");
       const request={asset_id:id(value.asset_id),grant_id:id(value.grant_id),profile:"static_read" as const,requests:value.requests as number,maximum_cost_cents:0 as const};
       const result=await port(ctx,request);ctx.signal.throwIfAborted();
-      if(result?.output?.status!=="preflight_passed"||result.output.security_scan_executed!==false||result.output.budget_reserved!==false) throw Error("SECURITY_RESULT_INVALID");
+      if(!isObject(result?.output)||result.output.status!=="preflight_passed"||result.output.security_scan_executed!==false||result.output.budget_reserved!==false) throw Error("SECURITY_RESULT_INVALID");
       return {outcome:"confirmed",...portResult(result,ctx)};
     },
     [AUDIT_SUBMIT_CAPABILITY_ID]:async(input,ctx)=>{
       checkContext(ctx);const port=requirePort(ports.auditSubmit);
       if(!/^[A-Za-z0-9_-]{8,100}$/.test(ctx.idempotencyKey)) throw Error("SECURITY_CONTEXT_REQUIRED");
       const value=closed(input,["schema_version","asset_id","grant_id","snapshot_id","snapshot_hash","expected_grant_revision","profile","tool","max_attempts","maximum_cost_cents"]);
-      if(value.schema_version!==undefined&&value.schema_version!==1) throw Error("SECURITY_INPUT_INVALID");
-      if(value.profile!==undefined&&value.profile!=="static_read") throw Error("SECURITY_INPUT_INVALID");
-      if(value.maximum_cost_cents!==0||!Number.isInteger(value.max_attempts)||(value.max_attempts as number)<1||(value.max_attempts as number)>3) throw Error("SECURITY_INPUT_INVALID");
-      if(!Number.isInteger(value.expected_grant_revision)||(value.expected_grant_revision as number)<0) throw Error("SECURITY_INPUT_INVALID");
-      if(typeof value.snapshot_hash!=="string"||!HASH.test(value.snapshot_hash)) throw Error("SECURITY_INPUT_INVALID");
       if(!["gitleaks","osv","semgrep","trivy"].includes(String(value.tool))) throw Error("SECURITY_INPUT_INVALID");
-      const request={schema_version:1 as const,asset_id:id(value.asset_id),grant_id:id(value.grant_id),snapshot_id:id(value.snapshot_id),
-        snapshot_hash:value.snapshot_hash,expected_grant_revision:value.expected_grant_revision as number,profile:"static_read" as const,
-        tool:value.tool as AuditSubmitInput["tool"],max_attempts:value.max_attempts as number,maximum_cost_cents:0 as const};
+      const request=submitRequest(value,value.tool as AuditSubmitInput["tool"]);
       const result=await port(ctx,request);ctx.signal.throwIfAborted();
-      if(!isObject(result?.output)||typeof result.output.id!=="string"||!ID.test(result.output.id)||typeof result.output.replayed!=="boolean") throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...checkSubmissionOutput(result,ctx)};
+    },
+    [EVIDENCE_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.evidenceRead);
+      const value=closed(input,["evidence_id"]);const evidenceId=id(value.evidence_id);
+      const result=await port(ctx,{evidence_id:evidenceId});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.id!==evidenceId||output.tenant_id!==ctx.tenantId||
+        typeof output.media_type!=="string"||typeof output.state!=="string"||
+        !["quarantined","unreviewed","reviewed","purge_pending","deleted"].includes(output.state)||
+        typeof output.legal_hold!=="boolean"||!Number.isInteger(output.revision)||(output.revision as number)<0||
+        typeof output.redacted_sha256!=="string"||!HASH.test(output.redacted_sha256)||!Number.isInteger(output.redacted_bytes)||(output.redacted_bytes as number)<0||
+        typeof output.custodian_ref!=="string"||typeof output.legal_basis_ref!=="string") throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [METRICS_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.metricsRead);
+      const value=closed(input,[]);if(Reflect.ownKeys(value).length!==0) throw Error("SECURITY_CLOSED_INPUT");
+      const result=await port(ctx,{});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.tenant_id!==ctx.tenantId||output.security_guarantee!==false||
+        !["not_tested","incomplete","recorded_scope_only"].includes(String(output.coverage_status))||
+        !isObject(output.job_states)||Object.keys(output.job_states).length>12||
+        Object.values(output.job_states).some(v=>typeof v!=="number"||!Number.isInteger(v)||v<0)||
+        !(output.queue_lag_seconds===null||(typeof output.queue_lag_seconds==="number"&&Number.isFinite(output.queue_lag_seconds)&&output.queue_lag_seconds>=0))||
+        !isObject(output.telemetry)) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [NOTES_PROPOSE_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.notesPropose);
+      const value=closed(input,["resource_id","category","text","flow_ids"]);
+      if(!["review_required","remediation_candidate"].includes(String(value.category))) throw Error("SECURITY_INPUT_INVALID");
+      const request:NotesProposeInput={resource_id:id(value.resource_id),category:value.category as NotesProposeInput["category"],text:text(value.text,5,500)};
+      const flowIds=optional(value.flow_ids,v=>list(v,0,5,id));
+      if(flowIds!==undefined) request.flow_ids=flowIds;
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||typeof output.id!=="string"||!ID.test(output.id)||output.resource_id!==request.resource_id||
+        output.category!==request.category||output.state!=="proposed"||output.external_effect!==false||
+        output.revision!==0||typeof output.proposal_hash!=="string"||!HASH.test(output.proposal_hash)) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [ASSET_REGISTER_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.assetRegister);
+      const value=closed(input,["target_ref","kind","display_name"]);
+      if(!["repository","directory","image","web"].includes(String(value.kind))) throw Error("SECURITY_INPUT_INVALID");
+      const name=text(value.display_name,2,160);if(/[\x00-\x1f\x7f]/.test(name))throw Error("SECURITY_INPUT_INVALID");
+      const request:AssetRegisterInput={target_ref:opaque(value.target_ref),kind:value.kind as AssetRegisterInput["kind"],display_name:name};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||typeof output.id!=="string"||!ID.test(output.id)||output.tenant_id!==ctx.tenantId||
+        output.target_ref!==request.target_ref||output.kind!==request.kind||output.display_name!==request.display_name||
+        output.state!=="registered"||output.revision!==0) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [INCIDENT_TIMELINE_READ_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.incidentTimelineRead);
+      const value=closed(input,["record_id"]);const recordId=id(value.record_id);
+      const result=await port(ctx,{record_id:recordId});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.id!==recordId||output.tenant_id!==ctx.tenantId||output.kind!=="incident"||
+        !isObject(output.fields)||!["detected","triaged","contained","recovering","resolved"].includes(String(output.fields.workflow_state))||
+        output.external_action!==false||typeof output.record_hash!=="string"||!HASH.test(output.record_hash)||
+        !Number.isInteger(output.revision)||(output.revision as number)<0) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PRIVACY_REVIEW_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.privacyReview);
+      const value=closed(input,["action","targets","legal_basis_ref","purpose_ref"]);
+      if(!["restrict","release_restriction","delete","export_metadata"].includes(String(value.action))) throw Error("SECURITY_INPUT_INVALID");
+      const targets=list(value.targets,1,10,(item)=>{
+        const target=closed(item,["evidence_id","expected_revision"]);
+        return {evidence_id:id(target.evidence_id),expected_revision:integer(target.expected_revision,0,Number.MAX_SAFE_INTEGER)};
+      });
+      const request:PrivacyReviewInput={action:value.action as PrivacyReviewInput["action"],targets,legal_basis_ref:opaque(value.legal_basis_ref),purpose_ref:opaque(value.purpose_ref)};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||typeof output.id!=="string"||!ID.test(output.id)||output.tenant_id!==ctx.tenantId||
+        output.kind!=="privacy_request"||output.state!=="proposed"||!isObject(output.fields)||
+        output.fields.execution_status!=="not_executed"||output.fields.backups_reconciled!==false||
+        output.external_action!==false||typeof output.record_hash!=="string"||!HASH.test(output.record_hash)) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PRIVACY_BREACH_PREPARE_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.privacyBreachPrepare);
+      const value=closed(input,["resource_id","owner_ref","detected_at","awareness_at","personal_data","breach_confirmed","gdpr_role","risk","affected_count","category_refs"]);
+      const tri=(v:unknown)=>["unknown","yes","no"].includes(String(v))?v as "unknown"|"yes"|"no":(()=>{throw Error("SECURITY_INPUT_INVALID");})();
+      const request:PrivacyBreachPrepareInput={resource_id:id(value.resource_id),owner_ref:opaque(value.owner_ref),detected_at:timestamp(value.detected_at)};
+      if(value.awareness_at!==undefined) request.awareness_at=timestamp(value.awareness_at);
+      if(value.personal_data!==undefined) request.personal_data=tri(value.personal_data);
+      if(value.breach_confirmed!==undefined) request.breach_confirmed=tri(value.breach_confirmed);
+      if(value.gdpr_role!==undefined){if(!["unknown","controller","processor","both"].includes(String(value.gdpr_role)))throw Error("SECURITY_INPUT_INVALID");request.gdpr_role=value.gdpr_role as PrivacyBreachPrepareInput["gdpr_role"];}
+      if(value.risk!==undefined){if(!["unknown","unlikely","risk","high"].includes(String(value.risk)))throw Error("SECURITY_INPUT_INVALID");request.risk=value.risk as PrivacyBreachPrepareInput["risk"];}
+      if(value.affected_count!==undefined) request.affected_count=integer(value.affected_count,0,100000000);
+      const categories=optional(value.category_refs,v=>list(v,0,10,opaque));
+      if(categories!==undefined) request.category_refs=categories;
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||typeof output.id!=="string"||!ID.test(output.id)||output.tenant_id!==ctx.tenantId||
+        output.kind!=="breach"||output.state!=="proposed"||!isObject(output.fields)||output.fields.notification_sent!==false||
+        typeof output.fields.source_bundle_hash!=="string"||!HASH.test(output.fields.source_bundle_hash)||
+        output.external_action!==false||typeof output.record_hash!=="string"||!HASH.test(output.record_hash)) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [FINDINGS_TRIAGE_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.findingsTriage);
+      const value=closed(input,["finding_id","expected_finding_revision","action","reason","evidence_ids","expires_at","retest_job_id","owner_ref","due_at","exposure","sensitivity"]);
+      if(!["confirm","false_positive","accept_risk","suppress","mark_remediated","verify_fixed","set_context"].includes(String(value.action))) throw Error("SECURITY_INPUT_INVALID");
+      const request:FindingsTriageInput={finding_id:hash(value.finding_id),expected_finding_revision:integer(value.expected_finding_revision,0,Number.MAX_SAFE_INTEGER),
+        action:value.action as FindingsTriageInput["action"],reason:text(value.reason,5,1000),evidence_ids:list(value.evidence_ids,1,20,id)};
+      const expiresAt=optional(value.expires_at,timestamp);if(expiresAt!==undefined) request.expires_at=expiresAt;
+      const retest=optional(value.retest_job_id,id);if(retest!==undefined) request.retest_job_id=retest;
+      const owner=optional(value.owner_ref,opaque);if(owner!==undefined) request.owner_ref=owner;
+      const dueAt=optional(value.due_at,timestamp);if(dueAt!==undefined) request.due_at=dueAt;
+      const exposure=optional(value.exposure,v=>{if(!["unknown","internal","public"].includes(String(v)))throw Error("SECURITY_INPUT_INVALID");return v as "unknown"|"internal"|"public";});if(exposure!==undefined) request.exposure=exposure;
+      const sensitivity=optional(value.sensitivity,v=>{if(!["unknown","ordinary","sensitive"].includes(String(v)))throw Error("SECURITY_INPUT_INVALID");return v as "unknown"|"ordinary"|"sensitive";});if(sensitivity!==undefined) request.sensitivity=sensitivity;
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||typeof output.id!=="string"||!ID.test(output.id)||output.tenant_id!==ctx.tenantId||
+        output.finding_id!==request.finding_id||output.state!=="proposed"||output.revision!==0||
+        typeof output.proposal_hash!=="string"||!HASH.test(output.proposal_hash)||!isObject(output.payload)||
+        output.payload.action!==request.action) throw Error("SECURITY_RESULT_INVALID");
       return {outcome:"confirmed",...portResult(result,ctx)};
     },
     [FRAUD_EVALUATE_CAPABILITY_ID]:async(input,ctx)=>{
@@ -235,7 +515,7 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
         ...(value.claimed_url===undefined?{}:{claimed_url:text(value.claimed_url,0,2048)}),
         ...(value.new_payment_destination_claimed===undefined?{}:{new_payment_destination_claimed:(()=>{if(typeof value.new_payment_destination_claimed!=="boolean")throw Error("SECURITY_INPUT_INVALID");return value.new_payment_destination_claimed;})()}),
         ...(value.authentication_results_claim===undefined?{}:{authentication_results_claim:(()=>{if(!["not_provided","pass","fail"].includes(String(value.authentication_results_claim)))throw Error("SECURITY_INPUT_INVALID");return value.authentication_results_claim as FraudMessageInput["authentication_results_claim"];})()}),
-        evidence_ref:(()=>{if(typeof value.evidence_ref!=="string"||!OPAQUE.test(value.evidence_ref))throw Error("SECURITY_INPUT_INVALID");return value.evidence_ref;})()};
+        evidence_ref:opaque(value.evidence_ref)};
       const result=await port(ctx,request);ctx.signal.throwIfAborted();
       const fields=result?.output?.fields;
       if(result?.output?.kind!=="fraud"||!isObject(fields)||fields.verdict!=="not_determined"||fields.network_visited!==false||fields.payment_or_blocking_action!==false||fields.deepfake!=="not_evaluated") throw Error("SECURITY_RESULT_INVALID");
@@ -279,9 +559,9 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       const request:ReportGenerateInput={
         ...(value.asset_id===undefined?{}:{asset_id:id(value.asset_id)}),
         ...(job_ids===undefined?{}:{job_ids}),
-        ...(value.owner_ref===undefined?{}:{owner_ref:(()=>{if(typeof value.owner_ref!=="string"||!OPAQUE.test(value.owner_ref))throw Error("SECURITY_INPUT_INVALID");return value.owner_ref;})()}),
-        ...(value.start===undefined?{}:{start:(()=>{if(typeof value.start!=="string"||!/(Z|[+-]\d{2}:\d{2})$/.test(value.start)||!Number.isFinite(Date.parse(value.start)))throw Error("SECURITY_INPUT_INVALID");return value.start;})()}),
-        ...(value.end===undefined?{}:{end:(()=>{if(typeof value.end!=="string"||!/(Z|[+-]\d{2}:\d{2})$/.test(value.end)||!Number.isFinite(Date.parse(value.end)))throw Error("SECURITY_INPUT_INVALID");return value.end;})()}),
+        ...(value.owner_ref===undefined?{}:{owner_ref:opaque(value.owner_ref)}),
+        ...(value.start===undefined?{}:{start:timestamp(value.start)}),
+        ...(value.end===undefined?{}:{end:timestamp(value.end)}),
       };
       if((request.start===undefined)!==(request.end===undefined)) throw Error("SECURITY_INPUT_INVALID");
       const result=await port(ctx,request);ctx.signal.throwIfAborted();
@@ -301,6 +581,14 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       !ID.test(result.resourceId) || !Array.isArray(result.items) || result.items.length>1000)
       throw Error("SECURITY_RESULT_SCOPE");
     return {outcome:"confirmed",output:result,externalRef:result.delegationId};
+  };
+  for(const [capabilityId,tool] of scanSpecs) executors[capabilityId]=async(input,ctx)=>{
+    checkContext(ctx);const port=requirePort(ports.auditSubmit);
+    if(!/^[A-Za-z0-9_-]{8,100}$/.test(ctx.idempotencyKey)) throw Error("SECURITY_CONTEXT_REQUIRED");
+    const value=closed(input,["schema_version","asset_id","grant_id","snapshot_id","snapshot_hash","expected_grant_revision","profile","max_attempts","maximum_cost_cents"]);
+    const request=submitRequest(value,tool);
+    const result=await port(ctx,request);ctx.signal.throwIfAborted();
+    return {outcome:"confirmed",...checkSubmissionOutput(result,ctx)};
   };
   return {manifest:{packageName:"@agntia/ciberseguridad",version:PACKAGE_VERSION,contractVersion:1 as const,origin:"agntia-ciberseguridad",capabilities},executors};
 }
