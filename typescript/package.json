@@ -9,7 +9,8 @@
     "./hono": "./dist/hono.js",
     "./agent-tools": "./dist/agent-tools.js",
     "./config-evaluation": "./dist/config-evaluation.js",
-    "./capability-package": "./dist/capability-package.js"
+    "./capability-package": "./dist/capability-package.js",
+    "./code-projections": "./dist/code-projections.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
