@@ -11,9 +11,11 @@ def purl(ecosystem,name,version):
     return 'pkg:'+ECOSYSTEMS[ecosystem]+'/'+package+'@'+quote(version,safe='')
 
 def build(components,snapshot_id):
-    items=[]
+    items=[];refs=set()
     for component in components:
         ref=component['purl'] or 'urn:agntia:component:'+component['id']
+        if ref in refs:raise ValueError('Duplicate SBOM reference')
+        refs.add(ref)
         item={'type':'library','bom-ref':ref,'name':component['name'],'version':component['version'],
               'properties':[{'name':'agntia:ecosystem','value':component['ecosystem']},
                             {'name':'agntia:relationship','value':'unknown'},
@@ -26,7 +28,14 @@ def build(components,snapshot_id):
             'components':items}
 
 def diff(previous,current):
-    old={c['id']:c for c in previous};new={c['id']:c for c in current}
+    def index(components):
+        result={}
+        for component in components:
+            identity=component['id']
+            if identity in result:raise ValueError('Duplicate component identity')
+            result[identity]=component
+        return result
+    old=index(previous);new=index(current)
     return {'added':[new[k] for k in sorted(new.keys()-old.keys())],
             'not_observed':[old[k] for k in sorted(old.keys()-new.keys())],
             'notice':'Not observed does not mean fixed; compare acquisition and scanner coverage.'}
