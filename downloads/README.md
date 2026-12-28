@@ -13,3 +13,11 @@ El archivo es reproducible mediante scripts/create_handoff_zip.py desde un check
 - `agntia-ciberseguridad-0.1.0-alpha.5.tgz.sha256`
 
 Evidencia y límites en [docs/ethical_hacking/CYBER-C8-EJECUCION-2026-12-28.md](../docs/ethical_hacking/CYBER-C8-EJECUCION-2026-12-28.md). No es producción ni está integrado en Agente.
+
+## Artefacto C8 alpha.6
+
+- `agntia-ciberseguridad-0.1.0-alpha.6.tgz` (SHA256 `a3bd9c485180ca1b23956dda62f7de5a0f9ba4dfd3f5e1c1389d9e5cb3ed53eb`, 29045 bytes)
+- `agntia-ciberseguridad-0.1.0-alpha.6.install-manifest.json`
+- `agntia-ciberseguridad-0.1.0-alpha.6.tgz.sha256`
+
+Contiene 22 capacidades C8 y la exportación `./code-projections`; procedencia `d6d3c04cdf875dee6133cfce5495f5070096b2b8c0be14f956cab297ff066c99`. Evidencia, reconciliación y pendientes en [docs/ethical_hacking/FREEBUFF-AVANCE-2026-12-28.md](../docs/ethical_hacking/FREEBUFF-AVANCE-2026-12-28.md). No es producción ni está integrado en Agente; el artefacto alpha.5 se conserva.

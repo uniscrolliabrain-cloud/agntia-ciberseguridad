@@ -1,5 +1,7 @@
 # CYBER-C8 — Ejecución parcial verificada y handoff
 
+> **Continuación 2026-12-28:** reconciliación de ramas y artefacto alpha.6 con 22 capacidades en [FREEBUFF-AVANCE-2026-12-28.md](FREEBUFF-AVANCE-2026-12-28.md). Este documento conserva la evidencia alpha.5.
+
 Fecha: 2026-12-28.
 Rama: `campaign/cyber-c8` (base `d9e1015`; sin tocar `main`).
 Repositorio hijo: `uniscrolliabrain-cloud/agntia-ciberseguridad`.
