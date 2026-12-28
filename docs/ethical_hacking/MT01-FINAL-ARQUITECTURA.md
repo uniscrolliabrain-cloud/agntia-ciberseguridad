@@ -1,0 +1,21 @@
+# MT01 — Arquitectura y reconciliación
+Estado: cierre documental provisional; inventario exhaustivo y gates de ejecución pendientes. Leer auditoría cruzada, MT01-INVENTARIO-RECONCILIACION y campaña original del mismo directorio.
+## Decisiones
+Agente es autoridad de identidad, permisos, C8, SOP, runtime, memoria y UI. Hijo es motor especializado Python y SDK TS. Laboratorio es dominio aislado sintético. No crear segundo kernel. No duplicar factoría alpha.2/alpha.4; determinar consumidores antes de retirar legacy.
+## Matriz de partida
+| Superficie | Evidencia | Acción |
+|---|---|---|
+| assets/findings/jobs.read | SDK, factory, security-v2 | conservar IDs y cerrar wiring |
+| configuration.evaluate | factory hijo, evaluación offline | ratificar registro y probar |
+| notes.propose | install.py/config.py | comprobar implementación y efecto antes de exponer |
+| auditPreview/submitAudit | typescript/src/client.ts | reutilizar protocolo de auditoría defensiva |
+| policy/report | client.ts | adaptar a contratos C8 |
+| governance/privacy.propose | governance/store.py | reutilizar persistencia y autorización |
+| adaptadores Gitleaks/OSV/Semgrep/Trivy/SBOM | middleware | verificar disponibilidad y envolver jobs |
+| incidentes/fraude/remediation/legal | governance | reutilizar motores, no prometer cobertura inexistente |
+| laboratorio | adversarial_lab | solo escenarios sintéticos aislados |
+| event-relay/cognition-adapter | padre security-v2 | comprobar wiring y ACK |
+## Trabajo obligatorio antes de editar
+Fijar HEAD de ambos repos, enumerar rutas, manifests, tests, exports y consumidores; verificar tarball alpha.4 y lock; localizar bootstrap API/worker y registro real. Para cada ID registrar source, packaged, installed, published, authorized, executed, certified por separado. Registrar evidencia SHA/ruta/símbolo/test. Si no existe prueba marcar NOT_RUN. Resolver discrepancias con owner. No inferir disponibilidad por nombre.
+## Arquitectura
+Chat → propuesta Slow → Kernel → claim runtime → executor C8 → puerto confiable → SDK → servicio hijo → job/receipt/evidence → bus padre → Fast. El modelo no elige credenciales, URL, shell ni grants. Identidad vigente y scope server-side, deny by default. Offline no equivale a inspección real. Operaciones externas activas fuera de alcance.
