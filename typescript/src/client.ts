@@ -92,4 +92,46 @@ export class CyberClient{
   const target=id(value);
   return this.#request('POST',`delegations/${target}/revoke`,v=>{const r=closed(v,['revoked','descendants_invalidated_on_use']);if(r.revoked!==true||r.descendants_invalidated_on_use!==true)throw Error('contract');return {revoked:true as const,descendants_invalidated_on_use:true as const};});
  }
+ fraudObserve(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['sender','reply_to','claimed_url','new_payment_destination_claimed','authentication_results_claim','evidence_ref']);
+  if(str(p.sender).length<3||str(p.sender).length>320)throw new CyberError('validation',422);if(p.reply_to!==undefined&&str(p.reply_to).length>320)throw new CyberError('validation',422);if(p.claimed_url!==undefined&&str(p.claimed_url).length>2048)throw new CyberError('validation',422);
+  if(p.new_payment_destination_claimed!==undefined&&typeof p.new_payment_destination_claimed!=='boolean')throw new CyberError('validation',422);
+  if(p.authentication_results_claim!==undefined&&!['not_provided','pass','fail'].includes(String(p.authentication_results_claim)))throw new CyberError('validation',422);
+  tenant(p.evidence_ref);
+  return this.#request('POST','fraud/observations',v=>{const r=this.#record(v);if(r.kind!=='fraud'||r.state!=='proposed'||!object(r.fields))throw Error('contract');const f=object(r.fields);if(f.verdict!=='not_determined'||f.network_visited!==false||f.payment_or_blocking_action!==false||f.deepfake!=='not_evaluated')throw Error('contract');return r;},p);
+ }
+ createIncident(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['resource_id','owner_ref','severity','event_sequences','finding_ids','evidence_ids','case_key']);
+  id(p.resource_id);tenant(p.owner_ref);tenant(p.case_key);
+  if(p.severity!==undefined&&!['unknown','low','medium','high','critical'].includes(String(p.severity)))throw new CyberError('validation',422);
+  if(!Array.isArray(p.evidence_ids)||p.evidence_ids.length<1||p.evidence_ids.length>20)throw new CyberError('validation',422);
+  const evidence=p.evidence_ids.map(x=>id(x));
+  const sequences=p.event_sequences===undefined?undefined:Array.isArray(p.event_sequences)&&p.event_sequences.length<=20&&p.event_sequences.every(x=>Number.isInteger(x)&&(x as number)>=0&&(x as number)<=100000)?p.event_sequences:null;
+  const findings=p.finding_ids===undefined?undefined:Array.isArray(p.finding_ids)&&p.finding_ids.length<=20&&p.finding_ids.every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x))?p.finding_ids:null;
+  if(sequences===null||findings===null)throw new CyberError('validation',422);
+  return this.#request('POST','incidents',v=>{const r=this.#record(v);const f=object(r.fields);if(r.kind!=='incident'||f.workflow_state!=='detected'||f.regulatory_notification!=='not_evaluated')throw Error('contract');return r;},
+   {resource_id:p.resource_id,owner_ref:p.owner_ref,...(p.severity===undefined?{}:{severity:p.severity}),event_sequences:sequences??[],finding_ids:findings??[],evidence_ids:evidence,case_key:p.case_key});
+ }
+ remediationPlan(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['snapshot_id','finding_id','expected_finding_revision','rule','source_license_ref']);
+  id(p.snapshot_id);str(p.finding_id,/^[a-f0-9]{64}$/);integer(p.expected_finding_revision);tenant(p.source_license_ref);
+  if(!['remove_synthetic_canary','remove_fixture_eval'].includes(String(p.rule)))throw new CyberError('validation',422);
+  return this.#request('POST','remediations',v=>{const r=this.#record(v);const f=object(r.fields);if(r.kind!=='remediation'||f.merge_enabled!==false||f.deploy_enabled!==false)throw Error('contract');return r;},p);
+ }
+ generateReport(input:unknown={}):Promise<RecordValue>{
+  const p=closed(input,['asset_id','job_ids','owner_ref','start','end']);
+  if(p.asset_id!==undefined)id(p.asset_id);if(p.owner_ref!==undefined)tenant(p.owner_ref);
+  if(p.job_ids!==undefined&&(!Array.isArray(p.job_ids)||p.job_ids.length>50||!p.job_ids.every(x=>/^[a-f0-9]{32}$/.test(String(x)))))throw new CyberError('validation',422);
+  for(const key of ['start','end'] as const)if(p[key]!==undefined){const s=str(p[key]);if(!/(?:Z|[+-]\d{2}:\d{2})$/.test(s)||!Number.isFinite(Date.parse(s)))throw new CyberError('validation',422);}
+  if((p.start===undefined)!==(p.end===undefined))throw new CyberError('validation',422);
+  const body={...(p.asset_id===undefined?{}:{asset_id:p.asset_id}),...(p.job_ids===undefined?{}:{job_ids:p.job_ids}),...(p.owner_ref===undefined?{}:{owner_ref:p.owner_ref}),...(p.start===undefined?{}:{start:p.start,end:p.end})};
+  return this.#request('POST','reports',v=>{const r=object(v);id(r.id);if(r.tenant_id!==this.#tenant||r.security_guarantee!==false||typeof r.coverage_status!=='string'||!object(r.summary))throw Error('contract');return r;},body);
+ }
+ governanceRecord(value:string):Promise<RecordValue>{
+  const target=id(value);
+  return this.#request('GET',`governance/records/${target}`,v=>{const r=this.#record(v);if(r.id!==target)throw Error('contract');return r;});
+ }
+ #record(v:unknown):RecordValue{
+  const r=object(v);id(r.id);if(r.tenant_id!==this.#tenant)throw Error('contract');str(r.kind);integer(r.revision);return r;
+ }
 }

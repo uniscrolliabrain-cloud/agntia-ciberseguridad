@@ -7,7 +7,26 @@ from dataclasses import dataclass
 from typing import Literal
 from .errors import reject
 
-_ALLOWED = frozenset({"assets.read", "findings.read", "jobs.read", "reports.read"})
+_READ_CAPABILITIES = {
+    "assets.read": "assets.read",
+    "findings.read": "findings.read",
+    "jobs.read": "jobs.read",
+    "reports.read": "reports.read",
+    "security.assets.read": "assets.read",
+    "security.findings.read": "findings.read",
+    "security.jobs.read": "jobs.read",
+}
+# Explicit C8 identifier -> child server capability. Requests are still authorized
+# by the current child principal; approval, scope and receipts stay in the server.
+_HOST_CAPABILITIES = {
+    **_READ_CAPABILITIES,
+    "security.audit.preview": "audits.preview",
+    "security.audit.submit": "jobs.submit",
+    "security.report.generate": "reports.create",
+    "security.fraud.message.evaluate": "governance.propose",
+    "security.incident.open": "governance.propose",
+    "security.remediation.propose": "governance.propose",
+}
 
 
 @dataclass(frozen=True)
@@ -27,20 +46,44 @@ class HostIdentity:
             raise ValueError("Host identity must be verified upstream")
 
 
+def _resolve(service, identity: HostIdentity | None, child_capability: str):
+    if identity is None:
+        reject("HOST_IDENTITY_NOT_CONFIGURED", "Host identity is required", 424)
+    if not isinstance(identity, HostIdentity):
+        reject("HOST_IDENTITY_NOT_CONFIGURED", "Host identity is invalid", 424)
+    principal = service.auth.current(identity.principal_binding_id)
+    if principal.actor_id != identity.host_actor_id:
+        reject("HOST_IDENTITY_MISMATCH", "Host and child principal differ", 403)
+    service.authorize(principal, identity.tenant_id, child_capability)
+    return principal
+
+
 def resolve_host_read(service, identity: HostIdentity | None, capability: str):
     """Return a current child principal only if both identities and scope agree.
 
     The parent must construct HostIdentity from its authenticated server context,
     never from a chat payload or a client-supplied header alone.
     """
+    _require_identity(identity)
+    if not isinstance(capability, str) or capability not in _READ_CAPABILITIES:
+        reject("forbidden", "Host bridge only permits read capabilities", 403)
+    return _resolve(service, identity, _READ_CAPABILITIES[capability])
+
+
+def resolve_host_capability(service, identity: HostIdentity | None, capability: str):
+    """Resolve an explicit C8 capability; unknown identifiers fail closed.
+
+    Missing or invalid host identity is reported before permission checks so a
+    caller cannot use the difference to probe the capability catalogue.
+    """
+    _require_identity(identity)
+    if not isinstance(capability, str) or capability not in _HOST_CAPABILITIES:
+        reject("forbidden", "Capability not admitted by host bridge", 403)
+    return _resolve(service, identity, _HOST_CAPABILITIES[capability])
+
+
+def _require_identity(identity):
     if identity is None:
         reject("HOST_IDENTITY_NOT_CONFIGURED", "Host identity is required", 424)
     if not isinstance(identity, HostIdentity):
         reject("HOST_IDENTITY_NOT_CONFIGURED", "Host identity is invalid", 424)
-    if capability not in _ALLOWED:
-        reject("forbidden", "Host bridge only permits read capabilities", 403)
-    principal = service.auth.current(identity.principal_binding_id)
-    if principal.actor_id != identity.host_actor_id:
-        reject("HOST_IDENTITY_MISMATCH", "Host and child principal differ", 403)
-    service.authorize(principal, identity.tenant_id, capability)
-    return principal

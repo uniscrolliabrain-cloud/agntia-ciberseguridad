@@ -99,3 +99,34 @@ test('outbox ACK has closed input/path/receipt and never blindly retries a lost 
  await assert.rejects(make(async()=>json({id:eventId,acknowledged:false,duplicate:false})).ackOutbox(eventId,{consumer_id,content_hash}),e=>e.kind==='contract');
  let failed=0;await assert.rejects(make(async()=>{failed++;throw Error('lost ACK response');}).ackOutbox(eventId,{consumer_id,content_hash}),e=>e.kind==='reconciliation_required');assert.equal(failed,1);
 });
+
+test('extended governance methods keep closed inputs, server paths and tenant checks',async()=>{
+ const recordId='c'.repeat(32),hash='e'.repeat(64);
+ const fraud={id:recordId,tenant_id:'tenantA',kind:'fraud',revision:0,state:'proposed',fields:{verdict:'not_determined',network_visited:false,payment_or_blocking_action:false,deepfake:'not_evaluated',signals:[]}};
+ let seen;const fc=make(async(url,opts)=>{seen=[String(url),opts];return json(fraud);});
+ assert.equal((await fc.fraudObserve({sender:'support@vendor.invalid',new_payment_destination_claimed:true,evidence_ref:'synthetic-message'})).kind,'fraud');
+ assert.equal(seen[0],'http://127.0.0.1:8911/v1/tenants/tenantA/fraud/observations');assert.equal(seen[1].method,'POST');
+ assert.throws(()=>fc.fraudObserve({sender:'support@vendor.invalid',evidence_ref:'ref',action:'send_payment'}),e=>e.kind==='validation');
+ assert.throws(()=>fc.fraudObserve({sender:'x',evidence_ref:'ref'}),e=>e.kind==='validation');
+ await assert.rejects(make(async()=>json({...fraud,tenant_id:'tenantB'})).fraudObserve({sender:'support@vendor.invalid',evidence_ref:'ref'}),e=>e.kind==='contract');
+ const incident={id:recordId,tenant_id:'tenantA',kind:'incident',revision:0,state:'proposed',fields:{workflow_state:'detected',regulatory_notification:'not_evaluated'}};
+ const ic=make(async(url,opts)=>{seen=[String(url),opts];return json(incident);});
+ assert.equal((await ic.createIncident({resource_id:'a'.repeat(32),owner_ref:'reviewerA',evidence_ids:[asset.id],case_key:'incident-1'})).kind,'incident');
+ assert.equal(seen[0],'http://127.0.0.1:8911/v1/tenants/tenantA/incidents');assert.deepEqual(JSON.parse(seen[1].body),{resource_id:'a'.repeat(32),owner_ref:'reviewerA',event_sequences:[],finding_ids:[],evidence_ids:[asset.id],case_key:'incident-1'});
+ assert.throws(()=>ic.createIncident({resource_id:'a'.repeat(32),owner_ref:'reviewerA',evidence_ids:[],case_key:'incident-1'}),e=>e.kind==='validation');
+ const remediation={id:recordId,tenant_id:'tenantA',kind:'remediation',revision:0,state:'proposed',fields:{merge_enabled:false,deploy_enabled:false}};
+ const rc=make(async(url,opts)=>{seen=[String(url),opts];return json(remediation);});
+ assert.equal((await rc.remediationPlan({snapshot_id:'a'.repeat(32),finding_id:hash,expected_finding_revision:0,rule:'remove_synthetic_canary',source_license_ref:'declared'})).kind,'remediation');
+ assert.equal(seen[0],'http://127.0.0.1:8911/v1/tenants/tenantA/remediations');
+ assert.throws(()=>rc.remediationPlan({snapshot_id:'a'.repeat(32),finding_id:hash,expected_finding_revision:0,rule:'arbitrary',source_license_ref:'declared'}),e=>e.kind==='validation');
+ const report={id:recordId,tenant_id:'tenantA',security_guarantee:false,coverage_status:'incomplete_or_unknown',summary:{jobs:0}};
+ const gc=make(async(url,opts)=>{seen=[String(url),opts];return json(report);});
+ assert.equal((await gc.generateReport({job_ids:[asset.id]})).coverage_status,'incomplete_or_unknown');
+ assert.equal(seen[0],'http://127.0.0.1:8911/v1/tenants/tenantA/reports');assert.equal(seen[1].method,'POST');
+ assert.throws(()=>gc.generateReport({start:'2026-12-01T00:00:00'}),e=>e.kind==='validation');
+ assert.throws(()=>gc.generateReport({url:'http://169.254.169.254'}),e=>e.kind==='validation');
+ await assert.rejects(make(async()=>json({...report,security_guarantee:true})).generateReport({}),e=>e.kind==='contract');
+ const rc2=make(async(url,opts)=>{seen=[String(url),opts];return json({id:recordId,tenant_id:'tenantA',kind:'fraud',revision:0});});
+ assert.equal((await rc2.governanceRecord(recordId)).kind,'fraud');assert.equal(seen[0],'http://127.0.0.1:8911/v1/tenants/tenantA/governance/records/'+recordId);
+ assert.throws(()=>rc2.governanceRecord('../shell'),e=>e.kind==='validation');
+});

@@ -47,3 +47,54 @@ class HostBridgeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HostCapabilityBridgeTests(unittest.TestCase):
+    def setUp(self):
+        from agntia_ciberseguridad.host_bridge import resolve_host_capability
+        self.resolve = resolve_host_capability
+        self.service = Mock()
+        self.service.auth.current.return_value = Mock(actor_id="actorA", tenants=("tenantA",))
+        self.identity = HostIdentity(
+            tenant_id="tenantA", principal_binding_id="bindingA",
+            host_actor_id="actorA", assurance="verified_host",
+            correlation_id="synthetic-002",
+        )
+
+    def test_missing_identity_fails_closed_before_capability_lookup(self):
+        with self.assertRaises(DomainError) as caught:
+            self.resolve(self.service, None, "security.audit.submit")
+        self.assertEqual(caught.exception.code, "HOST_IDENTITY_NOT_CONFIGURED")
+        self.service.authorize.assert_not_called()
+
+    def test_known_c8_capability_maps_to_child_permission_only(self):
+        for c8, child in (
+            ("security.assets.read", "assets.read"),
+            ("security.audit.preview", "audits.preview"),
+            ("security.audit.submit", "jobs.submit"),
+            ("security.fraud.message.evaluate", "governance.propose"),
+            ("security.incident.open", "governance.propose"),
+            ("security.remediation.propose", "governance.propose"),
+            ("security.report.generate", "reports.create"),
+        ):
+            with self.subTest(c8=c8):
+                self.service.authorize.reset_mock()
+                if hasattr(self.service.auth.current.return_value, "actor_id"):
+                    self.service.auth.current.return_value.actor_id = "actorA"
+                self.resolve(self.service, self.identity, c8)
+                self.service.authorize.assert_called_once_with(
+                    self.service.auth.current.return_value, "tenantA", child
+                )
+
+    def test_unknown_shell_or_generic_capability_is_rejected(self):
+        for capability in ("shell", "http.fetch", "jobs.submit", "security.rollback", "security.configuration.evaluate"):
+            with self.subTest(capability=capability):
+                with self.assertRaises(DomainError) as caught:
+                    self.resolve(self.service, self.identity, capability)
+                self.assertEqual(caught.exception.code, "forbidden")
+
+    def test_actor_mismatch_is_rejected_for_extended_capability(self):
+        self.service.auth.current.return_value.actor_id = "actorB"
+        with self.assertRaises(DomainError) as caught:
+            self.resolve(self.service, self.identity, "security.report.generate")
+        self.assertEqual(caught.exception.code, "HOST_IDENTITY_MISMATCH")

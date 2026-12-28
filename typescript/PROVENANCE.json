@@ -1,16 +1,16 @@
 {
   "generator": "typescript/scripts/provenance.mjs",
   "name": "@agntia/ciberseguridad",
-  "version": "0.1.0-alpha.4",
+  "version": "0.1.0-alpha.5",
   "files": {
     "README.md": "346c09625f5314a24b4ad6d670ab9758ce823244ff705b301405bb6f08bf399c",
-    "package.json": "d27d5f6d3cb4de08c6c46603885b9b76ec3c3b185a2b797fe0c52708f7adc256",
+    "package.json": "54710d1382b0aae6c2ee245563dfb41bddaf7bfed0fb5a66f388a763657b2377",
     "dist/agent-tools.d.ts": "96a9f9a20fd3bf4f770afa51c70f95535745bc66c780a31fb204859e638d6bdc",
     "dist/agent-tools.js": "6f6a2d8f1656c32d799f1106b3e7dae07f9fdff1721727f36f4dc073f0a6cfbe",
-    "dist/capability-package.d.ts": "222381f4732a3d17fd7c0cedb0d6440bf34ebf35a7cb7afe25bd78e13ed46ec2",
-    "dist/capability-package.js": "e9e7b7ef7681341ea22e0d1efed9067e17b104b6e4d1f718313ff224cd826c79",
-    "dist/client.d.ts": "268e440dbc6880a5685a3c2ad78599e3373b11943096a437776d64ee85f7edbc",
-    "dist/client.js": "42b7999366606be9a2a3266f03a66d7f8e174aac30d5489a4beda3b23406a69c",
+    "dist/capability-package.d.ts": "e52b98380a90ed1c4c24fb5124cdd291ff838bb8306db4bc0229e9d1afa75857",
+    "dist/capability-package.js": "5254c4635133f6de9fe9a743c0a6a4252b2cbd57a8eee39723f103a863a0075e",
+    "dist/client.d.ts": "57374abd90da1b18379267d88eb3f1a4a658fe28708b3ca59ad8ae87dfc75b02",
+    "dist/client.js": "e934000c30339476afe7ea7fd8cfada93922644580a2b82809e123d0d273ec2c",
     "dist/config-evaluation.d.ts": "41e164f6f22d18c4c87c43aeda0abd33ee20e4152c91384ddc4902e0e6912d0c",
     "dist/config-evaluation.js": "2e8f7af3b2a7a1f580d83017fb6983cb580b0d3dc97557b3ca06349980dc4959",
     "dist/contracts.d.ts": "0b30e369c97156ea1909cfdd686c83e181c72c9a66d7d0b04771befb3f99ea51",
@@ -18,5 +18,5 @@
     "dist/hono.d.ts": "fb36f2277f5fee2f613c09895523c4d9f9db2080d37f60fa1d480fdc0ac3e025",
     "dist/hono.js": "4339a701df0fc9a06cf4bc52d2227ae8d35b3dd73e73be67246c1d1f08991fd0"
   },
-  "content_digest": "c673e2f2c1d845854400ea2236e4ff1d1499b7dff1c625f57d3fc8f9c7847a29"
+  "content_digest": "7b0dde87b5b82b55c41e0033534364900edfbd7387a597efd30328dd538ceb71"
 }
