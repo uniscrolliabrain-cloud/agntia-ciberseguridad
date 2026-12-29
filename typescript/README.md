@@ -61,3 +61,14 @@ un LLM sin guardrails: el modelo propone una acción, el servidor valida contra
 su estado y el host ejecuta. El SDK añade `pentestPlan`, `pentestSubmitNext`,
 `pentestStatus`, `pentestRetest`, `pentestNotebook` y `pentestDecide`. Ninguna
 capacidad ejecuta explotación ni pruebas activas.
+
+Desde `0.1.0-alpha.9` la factoría expone 40 capacidades C8: las 38 anteriores
+más la validación ofensiva controlada en laboratorio autorizado
+(`security.pentest.validation.propose` y
+`security.pentest.validation.execute`). Ambas exigen aprobación humana en
+servidor: un analista propone sobre una hipótesis vigente, otro humano revisa
+con evidencia revisada y solo un humano autorizado ejecuta sondas puras sobre
+el snapshot sintético (sin red externa, sin credenciales reales y sin ejecutar
+código del activo). El SDK añade `pentestValidationPropose` y
+`pentestValidationExecute`. Los resultados quedan en `synthetic_lab_only` y
+nunca confirman explotación en producción.

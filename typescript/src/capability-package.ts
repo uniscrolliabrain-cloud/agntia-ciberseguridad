@@ -1,6 +1,6 @@
 import { evaluateConfiguration } from "./config-evaluation.js";
 
-export const PACKAGE_VERSION = "0.1.0-alpha.8" as const;
+export const PACKAGE_VERSION = "0.1.0-alpha.9" as const;
 export interface CyberExecutionContext {
   tenantId: string; actorId: string; idempotencyKey: string; signal: AbortSignal;
 }
@@ -99,6 +99,10 @@ export interface PentestDecisionInput {
   asset_id: string; grant_id: string; snapshot_id?: string; snapshot_hash?: string;
   expected_grant_revision?: number; proposal_text: string;
 }
+export interface PentestValidationProposeInput {
+  asset_id: string; grant_id: string; snapshot_id: string; hypothesis_id: string;
+}
+export interface PentestValidationExecuteInput { record_id: string; }
 
 /** Trusted host ports: reuse CyberSdkBridge, the existing client and server-side
  * identity resolver. Never accept a credential, resource selector or delegation
@@ -135,6 +139,8 @@ export interface CyberPackagePorts {
   pentestRetest?(ctx: CyberExecutionContext, input: PentestRetestInput): Promise<CyberPortResult>;
   pentestNotebook?(ctx: CyberExecutionContext, input: PentestNotebookInput): Promise<CyberPortResult>;
   pentestDecide?(ctx: CyberExecutionContext, input: PentestDecisionInput): Promise<CyberPortResult>;
+  pentestValidationPropose?(ctx: CyberExecutionContext, input: PentestValidationProposeInput): Promise<CyberPortResult>;
+  pentestValidationExecute?(ctx: CyberExecutionContext, input: PentestValidationExecuteInput): Promise<CyberPortResult>;
 }
 
 export const CONFIGURATION_CAPABILITY_ID = "security.configuration.evaluate" as const;
@@ -172,6 +178,8 @@ export const PENTEST_STATUS_CAPABILITY_ID = "security.pentest.status.read" as co
 export const PENTEST_RETEST_CAPABILITY_ID = "security.pentest.retest" as const;
 export const PENTEST_NOTEBOOK_CAPABILITY_ID = "security.pentest.notebook.read" as const;
 export const PENTEST_DECIDE_CAPABILITY_ID = "security.pentest.decide" as const;
+export const PENTEST_VALIDATION_PROPOSE_CAPABILITY_ID = "security.pentest.validation.propose" as const;
+export const PENTEST_VALIDATION_EXECUTE_CAPABILITY_ID = "security.pentest.validation.execute" as const;
 const JOB_STATES = ["pending","running","completed","partial","failed","cancelled","blocked","reconciliation_required"] as const;
 
 const readSpecs = [
@@ -298,6 +306,11 @@ const pentestDecisionSchema = {type:"object",additionalProperties:false,
   required:["asset_id","grant_id","proposal_text"],
   properties:{asset_id:idSchema,grant_id:idSchema,snapshot_id:idSchema,snapshot_hash:hashSchema,
     expected_grant_revision:{type:"integer",minimum:0},proposal_text:{type:"string",maxLength:16384}}};
+const pentestValidationProposeSchema = {type:"object",additionalProperties:false,
+  required:["asset_id","grant_id","snapshot_id","hypothesis_id"],
+  properties:{asset_id:idSchema,grant_id:idSchema,snapshot_id:idSchema,hypothesis_id:hashSchema}};
+const pentestValidationExecuteSchema = {type:"object",additionalProperties:false,
+  required:["record_id"],properties:{record_id:idSchema}};
 
 export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
   if(typeof ports?.read !== "function") throw Error("SECURITY_HOST_PORT_REQUIRED");
@@ -467,6 +480,16 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       inputs:{schema:pentestDecisionSchema},outputs:{schema:portOutput({schema_version:{const:1},decision:{enum:["execute","stop","needs_context","rejected"]},accepted:{type:"boolean"},requires_human_approval:{type:"boolean"},next_call:{type:["object","null"]},side_effects:{const:false},security_guarantee:{const:false}},["schema_version","decision","accepted","requires_human_approval","next_call"])},
       preconditions:["Current host authorization; model text is untrusted and carries no identity, target or scope"],
       risk:"low" as const,sideEffects:[{kind:"read" as const,target:"pentest-decision",reversible:true}],requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_VALIDATION_PROPOSE_CAPABILITY_ID,version:"1.0.0",name:"Propose a controlled lab validation of a pentest hypothesis",
+      description:"Create a proposed governance record to test one server hypothesis on a synthetic lab twin. The server requires lab_mode, an allowlisted asset and a current hypothesis; a different human must review with reviewed evidence before execution. No network, no real credentials and no target code execution.",
+      inputs:{schema:pentestValidationProposeSchema},outputs:{schema:portOutput({schema_version:{const:1},kind:{const:"pentest_validation"},state:{enum:["proposed","reviewed","executed_lab","stale_origin"]},revision:{type:"integer",minimum:0},record_hash:hashSchema,fields:{type:"object"}},["kind","state","revision","record_hash","fields"])},
+      preconditions:["Current host authorization, current hypothesis, server lab_mode and allowlisted asset"],
+      risk:"medium" as const,sideEffects:write("governance-record"),requiresApproval:true,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_VALIDATION_EXECUTE_CAPABILITY_ID,version:"1.0.0",name:"Execute a human-reviewed lab validation probe",
+      description:"Run pure offline probes on the verified snapshot after a separate human reviewer approves the proposal with reviewed evidence. The server enforces a human principal, a current review and the lab allowlist. Results are synthetic_lab_only and never confirm production exploitation.",
+      inputs:{schema:pentestValidationExecuteSchema},outputs:{schema:portOutput({schema_version:{const:1},kind:{const:"pentest_validation"},state:{const:"executed_lab"},revision:{type:"integer",minimum:0},record_hash:hashSchema,fields:{type:"object"}},["kind","state","revision","record_hash","fields"])},
+      preconditions:["Current host authorization, separate human review with reviewed evidence, server lab_mode and allowlisted asset"],
+      risk:"medium" as const,sideEffects:write("governance-record"),requiresApproval:true,idempotency:"idempotent" as const},
   ];
 
   function checkContext(ctx:CyberExecutionContext) {
@@ -527,6 +550,8 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
   const PENTEST_ACTIONS=["plan","submit_next","retest","status","stop"] as const;
   const PENTEST_DECISIONS=["execute","stop","needs_context","rejected"] as const;
   const PENTEST_NEXT=["security.pentest.plan","security.pentest.submit","security.pentest.status.read","security.pentest.retest"] as const;
+  const PENTEST_VALIDATION_STATES=["proposed","reviewed","executed_lab","stale_origin"] as const;
+  const PENTEST_LAB_OUTCOMES=["lab_reproduced","lab_not_reproduced","lab_inconclusive","lab_refused_non_synthetic"] as const;
   function pentestTool(value:unknown):PentestTool{
     if(typeof value!=="string"||!PENTEST_TOOLS.includes(value as PentestTool))throw Error("SECURITY_INPUT_INVALID");
     return value as PentestTool;
@@ -993,6 +1018,50 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
         !(output.next_call===null||(isObject(output.next_call)&&
           PENTEST_NEXT.includes(String(output.next_call.capability) as typeof PENTEST_NEXT[number])))||
         (output.action!==null&&(typeof output.action!=="string"||!PENTEST_ACTIONS.includes(output.action as typeof PENTEST_ACTIONS[number])))) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_VALIDATION_PROPOSE_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestValidationPropose);
+      const value=closed(input,["asset_id","grant_id","snapshot_id","hypothesis_id"]);
+      const request:PentestValidationProposeInput={asset_id:id(value.asset_id),grant_id:id(value.grant_id),
+        snapshot_id:id(value.snapshot_id),hypothesis_id:hash(value.hypothesis_id)};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      const fields=isObject(output)?output.fields:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.kind!=="pentest_validation"||
+        output.tenant_id!==ctx.tenantId||typeof output.id!=="string"||!ID.test(output.id)||
+        typeof output.record_hash!=="string"||!HASH.test(output.record_hash)||
+        !Number.isInteger(output.revision)||(output.revision as number)<0||
+        !PENTEST_VALIDATION_STATES.includes(String(output.state) as typeof PENTEST_VALIDATION_STATES[number])||
+        !isObject(fields)||fields.asset_id!==request.asset_id||fields.grant_id!==request.grant_id||
+        fields.snapshot_id!==request.snapshot_id||fields.hypothesis_id!==request.hypothesis_id||
+        fields.target!=="synthetic_lab_twin_only"||fields.external_network!==false||
+        fields.real_credentials!==false||fields.requires_human_review!==true||
+        fields.human_review_evidence_required!==true||fields.production_impact!=="not_tested") throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_VALIDATION_EXECUTE_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestValidationExecute);
+      const value=closed(input,["record_id"]);
+      const request:PentestValidationExecuteInput={record_id:id(value.record_id)};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      const fields=isObject(output)?output.fields:undefined;
+      const probeResult=isObject(fields)?fields.result:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.kind!=="pentest_validation"||
+        output.tenant_id!==ctx.tenantId||output.id!==request.record_id||
+        output.state!=="executed_lab"||typeof output.record_hash!=="string"||!HASH.test(output.record_hash)||
+        !Number.isInteger(output.revision)||(output.revision as number)<0||!isObject(fields)||
+        !isObject(probeResult)||
+        !PENTEST_LAB_OUTCOMES.includes(String(probeResult.outcome) as typeof PENTEST_LAB_OUTCOMES[number])||
+        typeof probeResult.result_digest!=="string"||!HASH.test(probeResult.result_digest)||
+        fields.result_hash!==probeResult.result_digest||
+        probeResult.synthetic_twin_only!==true||probeResult.external_network!==false||
+        probeResult.real_credentials_used!==false||probeResult.code_executed_in_host!==false||
+        probeResult.production_exploitation_confirmed!==false||probeResult.production_impact!=="not_tested"||
+        (probeResult.outcome==="lab_reproduced"
+          ? (probeResult.reproduced_in_synthetic_twin!==true||probeResult.confirmation_scope!=="synthetic_lab_only")
+          : (probeResult.reproduced_in_synthetic_twin!==false||probeResult.confirmation_scope!=="none"))) throw Error("SECURITY_RESULT_INVALID");
       return {outcome:"confirmed",...portResult(result,ctx)};
     },
   };

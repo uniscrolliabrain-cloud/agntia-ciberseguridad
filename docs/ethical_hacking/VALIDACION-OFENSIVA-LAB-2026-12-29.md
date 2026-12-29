@@ -120,6 +120,15 @@ tipo nuevo `pentest_validation`, `governance_history`, `governance_keys`,
 La revisión usa la ruta existente
 `POST /v1/tenants/{tenant}/governance/records/{record_id}/review`.
 
+Las dos rutas se exportan a C8 en `0.1.0-alpha.9` como
+`security.pentest.validation.propose` (permiso hijo `governance.propose`) y
+`security.pentest.validation.execute` (permiso hijo `governance.review`), ambas con
+`requiresApproval: true`, `sideEffects: write("governance-record")` e idempotencia.
+El paquete SDK añade `pentestValidationPropose` y `pentestValidationExecute`. Las
+banderas `requires_human_review` y `human_review_evidence_required` de la propuesta se
+verifican en cliente; el servidor sigue siendo la autoridad que exige un principal
+humano con `governance.review` y una revisión vigente en la ejecución.
+
 ## 6. Archivos y evidencia
 
 | Archivo | Cambio |
@@ -130,11 +139,16 @@ La revisión usa la ruta existente
 | `agntia_ciberseguridad/config.py` | `validation_lab_refs` (allowlist de activos de laboratorio). |
 | `agntia_ciberseguridad/governance/store.py` | Nuevo tipo `pentest_validation` en `KINDS`. |
 | `tests/integration/test_pentest_lab_validation.py` | 8 tests de foco: sondas, allowlist/lab_mode, revisión humana, separación de funciones, evidencia sin revisar, idempotencia, material no sintético rechazado, `stale_origin`, aislamiento de tenant y API. |
+| `typescript/src/capability-package.ts` | `0.1.0-alpha.9`: 2 capacidades C8 de validación (40 en total) con aprobación humana obligatoria. |
+| `typescript/src/client.ts` | `pentestValidationPropose` y `pentestValidationExecute` con entrada cerrada y verificación estricta de la respuesta. |
+| `agntia_ciberseguridad/host_bridge.py` | Allowlist C8 ampliada a 40 IDs; las nuevas se mapean a `governance.propose` y `governance.review`. |
 
 Pruebas ejecutadas el 2026-12-29:
 
 - `python3 -m unittest tests.integration.test_pentest_lab_validation` → 8 tests OK.
-- `python3 -m unittest tests.integration.test_pentest_campaign tests.unit.test_host_bridge` → 19 tests OK.
+- `python3 -m unittest tests.integration.test_pentest_campaign tests.unit.test_host_bridge` → 21 tests OK (10 + 11).
+- SDK TypeScript: `capability-package.test.mjs` + `client.test.mjs` → 20 pass, 1 skip (live contract sin servidor).
+- Empaquetado alpha.9: `downloads/agntia-ciberseguridad-0.1.0-alpha.9.tgz` (40404 bytes, SHA256 `5b72e3ed6094beca39546dd78bf827182a5f8f891da3c7b557b7001ecf8a022d`, content digest `7ec3603ac15654e01475a5e46de309756e15c37ef79ddc8fbb7ae8761f4ac8b2`); `verify-consumer` PASS; `pack:deterministic` produjo el mismo SHA256 dos veces.
 
 Los tests usan escáner simulado y snapshots sintéticos; no acreditan ejecución
 de binarios reales ni pruebas sobre sistemas reales.
@@ -146,9 +160,8 @@ de binarios reales ni pruebas sobre sistemas reales.
   aislado separado con aprobación propia.
 - OSV real y configuraciones fuera de la línea base quedan `lab_inconclusive`;
   no se inventa una base de avisos ni explotabilidad.
-- Exportar los 2 endpoints nuevos como capacidades C8 en un paquete posterior
-  (`security.pentest.validation.propose` y `...execute`, con aprobación humana
-  obligatoria en servidor) y fijar el pin en `agente`.
+- Fijar el pin `0.1.0-alpha.9` en `agente` y conectar los dos puertos SDK; el
+  servidor ya exige aprobación humana obligatoria.
 - Conectar en `agente` la propuesta automática desde `next_actions`, la UI de
   revisión/evidencia y el registro de resultados en la memoria canónica.
 - Revisión independiente, aceptación del owner, licencia/DPA y

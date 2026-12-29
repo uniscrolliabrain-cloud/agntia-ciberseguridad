@@ -1,16 +1,16 @@
 {
   "generator": "typescript/scripts/provenance.mjs",
   "name": "@agntia/ciberseguridad",
-  "version": "0.1.0-alpha.8",
+  "version": "0.1.0-alpha.9",
   "files": {
     "README.md": "3a4acf5a8095d402004da33a35d7d51a0325908ad875d51a277a20e71c7c4190",
-    "package.json": "262d40e06b5c81e551dba93ace1e0afd0b2142cd578ee46ae88a065a2f110e05",
+    "package.json": "336288c1632ef9bbdca171393b3e74b04a8ee42abe2d93185d04ee00c72a09ac",
     "dist/agent-tools.d.ts": "96a9f9a20fd3bf4f770afa51c70f95535745bc66c780a31fb204859e638d6bdc",
     "dist/agent-tools.js": "6f6a2d8f1656c32d799f1106b3e7dae07f9fdff1721727f36f4dc073f0a6cfbe",
-    "dist/capability-package.d.ts": "eac4d34a67649b53539a96f8d62965bda27fbe997853a698631c0c7c9cf732e8",
-    "dist/capability-package.js": "6cde1009bb19434b5d79780b15bf8b945ac37c79fb848b249cf8cdeefd609752",
-    "dist/client.d.ts": "a498e6e9da12ed5a6a904a9ef945b9e9c8eb3d8d362a37bf274f55cafec0e6be",
-    "dist/client.js": "2c3acb481ca3c5bc3e45e61dda1b0e07dedc9f31b915eb653f578f65e3504717",
+    "dist/capability-package.d.ts": "e922e107a1225e89cc7551a74c9289feb90a6c2287c3d03b8322297187f32b45",
+    "dist/capability-package.js": "a0876a1a0f691a1b5f03450c95f30a53333530daf32c183f960d0579b9cbd6bd",
+    "dist/client.d.ts": "dd8c15e028f4177568ce2636df569a8e07ed7e960be118433a94d5ec88ea2f46",
+    "dist/client.js": "649b4917cb965ed63fed5b0821f21385cad9068c74859f33043b23fa96202855",
     "dist/code-projections.d.ts": "9c5e8fa4dbf26186fc3cfd1dd907d0b936e390a8048c97cca9e1eafc757a1277",
     "dist/code-projections.js": "9c5e8fa4dbf26186fc3cfd1dd907d0b936e390a8048c97cca9e1eafc757a1277",
     "dist/config-evaluation.d.ts": "41e164f6f22d18c4c87c43aeda0abd33ee20e4152c91384ddc4902e0e6912d0c",
@@ -28,5 +28,5 @@
     "dist/retest-projection.d.ts": "04790e023cd1304d006a75b7b8ccd9d00875c45195c2947fd25cf460c982286d",
     "dist/retest-projection.js": "fd997cb27694723ecedf7eac2b8535579c6e1f3135fc4b281a8355ae39245d0c"
   },
-  "content_digest": "fc5966b704633f50cfb6233f98250dade02a47f1e08eb660b4cc2547f1a394f6"
+  "content_digest": "7ec3603ac15654e01475a5e46de309756e15c37ef79ddc8fbb7ae8761f4ac8b2"
 }

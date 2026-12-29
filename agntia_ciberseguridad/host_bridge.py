@@ -54,6 +54,8 @@ _HOST_CAPABILITIES = {
     "security.pentest.retest": "jobs.submit",
     "security.pentest.notebook.read": "audits.preview",
     "security.pentest.decide": "audits.preview",
+    "security.pentest.validation.propose": "governance.propose",
+    "security.pentest.validation.execute": "governance.review",
 }
 
 
