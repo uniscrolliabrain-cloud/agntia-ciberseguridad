@@ -48,3 +48,16 @@ rutas y permisos existentes del middleware; el catálogo legal se lee como dato
 informativo, sin evaluación de cumplimiento. El SDK añade `asset`, `grant`,
 `snapshot`, `findingHistory`, `auditIntegrity`, `governanceSources` y
 `agentManifests`, y reutiliza `report`, `budget` y `cancelJob`.
+
+Desde `0.1.0-alpha.8` la factoría expone 38 capacidades C8: las 32 anteriores
+más el pentester estático autónomo (`security.pentest.plan`,
+`security.pentest.submit`, `security.pentest.status.read`,
+`security.pentest.retest`, `security.pentest.notebook.read` y
+`security.pentest.decide`). El plan es de solo lectura; submit y retest encolan
+jobs con la clave de idempotencia del host y requieren aprobación; status
+devuelve hipótesis de validación y nunca explotación confirmada
+(`confirmed_exploitable: 0`); notebook y decide forman la frontera cerrada para
+un LLM sin guardrails: el modelo propone una acción, el servidor valida contra
+su estado y el host ejecuta. El SDK añade `pentestPlan`, `pentestSubmitNext`,
+`pentestStatus`, `pentestRetest`, `pentestNotebook` y `pentestDecide`. Ninguna
+capacidad ejecuta explotación ni pruebas activas.

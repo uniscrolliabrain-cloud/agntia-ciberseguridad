@@ -10,13 +10,13 @@ Resumen:
 - Claude debe llevar este contenido a una rama de campaña de `agente` (nunca a `main` sin aceptación del owner).
 
 Contenido:
-- `artifacts/` → alpha.7 (usar), alpha.6 y alpha.5 (rollback), con manifiestos y SHA256.
+- `artifacts/` → alpha.8 (usar), alpha.7, alpha.6 y alpha.5 (rollback), con manifiestos y SHA256.
 - `sdk/` → fuente del SDK TypeScript (sin `node_modules` ni `dist`).
-- `docs/ethical_hacking/` → campaña C8, MT01–MT03, evidencia y avance alpha.6/alpha.7.
+- `docs/ethical_hacking/` → campaña C8, MT01–MT03, evidencia, avance alpha.6/alpha.7 y pentester autónomo (motor, frontera del LLM, alpha.8 e inventario).
 - `docs/integration/` → patchsets y handoffs de integración con Agente.
 - `docs/capability-export-c8/` → MT01–MT10 y revalidación del padre.
 - `integration/` → candidato y pruebas de consumidor C8.
-- `host_bridge.py` → allowlist de 32 IDs C8 a permisos hijo.
+- `host_bridge.py` → allowlist de 38 IDs C8 a permisos hijo.
 - `MANIFEST.json` → metadatos del handoff e inventario con hashes.
 - `SHA256SUMS` → verificación de integridad de esta carpeta.
 - `COMMITS.txt` → commits de la rama respecto a `origin/main`.

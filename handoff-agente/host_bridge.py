@@ -48,6 +48,12 @@ _HOST_CAPABILITIES = {
     "security.governance.sources.read": "governance.read",
     "security.agent.manifests.read": "agents.read",
     "security.job.cancel": "jobs.cancel",
+    "security.pentest.plan": "audits.preview",
+    "security.pentest.submit": "jobs.submit",
+    "security.pentest.status.read": "findings.read",
+    "security.pentest.retest": "jobs.submit",
+    "security.pentest.notebook.read": "audits.preview",
+    "security.pentest.decide": "audits.preview",
 }
 
 
