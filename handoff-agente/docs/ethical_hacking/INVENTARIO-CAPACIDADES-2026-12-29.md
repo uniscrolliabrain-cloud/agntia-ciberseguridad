@@ -10,22 +10,24 @@ Leyenda de columnas:
 
 - **impl**: existe implementación en el hijo (manifiesto + executor + puerto o lógica).
 - **test**: evidencia de prueba. «Parcial» = hay test de paquete en
-  `typescript/test/capability-package.test.mjs`; en alpha.8 se ejecutaron además los
-  dos ficheros SDK de foco (18 pass, 1 skip) y los tests Python del pentester. No se
-  ejecutaron suites completas ni CI.
-- **pack**: artefacto instalable. alpha.8: `0.1.0-alpha.8`, 38731 bytes, SHA256
-  `25f2cf863cb7ea7a701a8a9118c69ad01b5bb73ddff2158d7a3df8c53ea060d5`, content digest
-  `fc5966b704633f50cfb6233f98250dade02a47f1e08eb660b4cc2547f1a394f6`.
+  `typescript/test/capability-package.test.mjs`; en alpha.9 se ejecutaron además los
+  dos ficheros SDK de foco (20 pass, 1 skip) y los tests Python del pentester
+  (validación de laboratorio, motor y puente host). No se ejecutaron suites completas
+  ni CI.
+- **pack**: artefacto instalable. alpha.9: `0.1.0-alpha.9`, 40631 bytes, SHA256
+  `8d5f7a53eb8bf76a8be437c09dd10f8329e2fcca00ab49299fe52c271eacf093`, content digest
+  `3f718bf76eab800adbb7dc6e6e1cfcfceea135291d654d11056b96b6817b926c`.
+  Se conserva alpha.8 (38 capacidades) para rollback.
 - **inst**: instalada en `agente`. **auth**: autorizada en `agente`.
 - **from_agent**: invocable de extremo a extremo desde `agente` (runner/chat).
 - **autón**: ejecutada por el pentester sin intervención humana dentro del bucle.
 - **evidence**: fuente principal en el hijo.
 
-## 1. Capacidades C8 del paquete alpha.8 (38 IDs)
+## 1. Capacidades C8 del paquete alpha.9 (40 IDs)
 
 Fuente común de manifiesto y executor: `typescript/src/capability-package.ts`.
 Allowlist del puente: `agntia_ciberseguridad/host_bridge.py`. El puente traduce el ID
-C8 a un permiso hijo existente; no crea permisos nuevos. 31 IDs tienen puerto en el
+C8 a un permiso hijo existente; no crea permisos nuevos. 39 IDs tienen puerto en el
 puente. `security.configuration.evaluate` es evaluación offline pura y no tiene puerto.
 
 | ID C8 | Permiso hijo | impl | test | pack | inst | auth | from_agent | autón | evidence | remaining_work |
@@ -68,11 +70,14 @@ puente. `security.configuration.evaluate` es evaluación offline pura y no tiene
 | security.pentest.retest | jobs.submit | Sí | Sí (campaña 2026-12-29) | alpha.8 | Sin evidencia | Sin evidencia | No acreditado | Parcial: programa retest de remediados | capability-package.ts; host_bridge.py; pentest/engine.py | Pin alpha.8 y E2E |
 | security.pentest.notebook.read | audits.preview (+ findings.read/jobs.read) | Sí | Sí (campaña 2026-12-29) | alpha.8 | Sin evidencia | Sin evidencia | No acreditado | Parcial: cuaderno minimizado para el LLM | capability-package.ts; host_bridge.py; pentest/planner.py | Pin alpha.8 y E2E; conectar el adaptador del LLM en el host |
 | security.pentest.decide | audits.preview (+ findings.read/jobs.read) | Sí | Sí (campaña 2026-12-29) | alpha.8 | Sin evidencia | Sin evidencia | No acreditado | Parcial: valida la propuesta cerrada sin efectos | capability-package.ts; host_bridge.py; pentest/planner.py | Pin alpha.8 y E2E; registrar decisiones en la memoria canónica |
+| security.pentest.validation.propose | governance.propose (+ audits.preview/findings.read/jobs.read) | Sí | Sí (campaña 2026-12-29) | alpha.9 | Sin evidencia | Sin evidencia | No acreditado | Parcial: propone sobre hipótesis vigente con revisión humana obligatoria | capability-package.ts; host_bridge.py; pentest/lab_validation.py | Pin alpha.9 y E2E; exige lab_mode y activo en allowlist |
+| security.pentest.validation.execute | governance.review (humano en servidor) | Sí | Sí (campaña 2026-12-29) | alpha.9 | Sin evidencia | Sin evidencia | No acreditado | Parcial: sonda pura revisada por otro humano; `synthetic_lab_only` | capability-package.ts; host_bridge.py; pentest/lab_validation.py | Pin alpha.9 y E2E; nunca prueba objetivos reales ni confirma explotación en producción |
 
-Recuento: 38 implementadas en el hijo, 38 empaquetadas en alpha.8, 37 con puerto en
+Recuento: 40 implementadas en el hijo, 40 empaquetadas en alpha.9, 39 con puerto en
 `host_bridge.py`, 0 instaladas/autorizadas con evidencia, 0 invocables de extremo a
-extremo desde `agente`, 0 autónomas. Las pruebas de foco del pentester (Python y SDK)
-se ejecutaron en esta campaña; el resto de capacidades mantiene la evidencia previa.
+extremo desde `agente`, 0 autónomas. Las pruebas de foco del pentester y de la
+validación de laboratorio (Python y SDK) se ejecutaron en esta campaña; el resto de
+capacidades mantiene la evidencia previa.
 
 ## 2. Capacidades del padre mencionadas por la auditoría (4 IDs)
 
@@ -87,12 +92,15 @@ referencia.
 | security.jobs.read | Sí (según auditoría) | Sin evidencia aquí | Sí (alpha.4 documentado; usar alpha.8) | Desconocido | Desconocido | No acreditado | No | misma | Fijar alpha.8, conectar puerto y E2E |
 | security.configuration.evaluate | Sí (evaluación offline) | Sin evidencia aquí | Sí (alpha.8) | Desconocido | Desconocido | No acreditado | No | capability-package.ts; host bridge sin puerto | Fijar alpha.8 y E2E; no realiza pentest |
 
-## 3. Motor de pentest autónomo añadido el 2026-12-29 (6 rutas, C8 alpha.8)
+## 3. Motor de pentest autónomo añadido el 2026-12-29 (8 rutas; 8 en C8 alpha.9)
 
-Implementación: `agntia_ciberseguridad/pentest/engine.py`, `planner.py` y `routes.py`.
-Exportado a C8 en alpha.8 como `security.pentest.plan`, `security.pentest.submit`,
-`security.pentest.status.read`, `security.pentest.retest`,
-`security.pentest.notebook.read` y `security.pentest.decide`.
+Implementación: `agntia_ciberseguridad/pentest/engine.py`, `planner.py`,
+`lab_validation.py` y `routes.py`.
+Exportado a C8: 6 capacidades en alpha.8 (`security.pentest.plan`,
+`security.pentest.submit`, `security.pentest.status.read`,
+`security.pentest.retest`, `security.pentest.notebook.read`,
+`security.pentest.decide`) y 2 de validación en alpha.9
+(`security.pentest.validation.propose`, `security.pentest.validation.execute`).
 
 | Ruta / función | Permiso reutilizado | impl | test | pack | inst | auth | from_agent | autón | evidence | remaining_work |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -103,20 +111,26 @@ Exportado a C8 en alpha.8 como `security.pentest.plan`, `security.pentest.submit
 | POST /v1/tenants/{tenant}/pentest/notebooks | audits.preview + findings.read + jobs.read | Sí | Sí (2026-12-29) | Sí (alpha.8) | Sin evidencia | Sin evidencia | No acreditado | Parcial: cuaderno minimizado para el LLM | pentest/planner.py; tests/integration/test_pentest_campaign.py | Pin y E2E; adaptador del LLM en el host |
 | POST /v1/tenants/{tenant}/pentest/decisions | audits.preview + findings.read + jobs.read | Sí | Sí (2026-12-29) | Sí (alpha.8) | Sin evidencia | Sin evidencia | No acreditado | Parcial: valida propuesta cerrada sin efectos | misma | Pin y E2E; libreta de decisiones en memoria canónica |
 
-Pruebas ejecutadas el 2026-12-29: `tests.integration.test_pentest_campaign` → 10 tests
-OK (escáner simulado; no acredita binarios reales); `tests.unit.test_host_bridge` → 9
-OK; SDK `test/capability-package.test.mjs` + `test/client.test.mjs` → 18 pass, 1 skip
-(live contract sin servidor). Baseline AD-01 y validador documental ejecutados de
-nuevo tras los cambios.
+| POST /v1/tenants/{tenant}/pentest/validations | audits.preview + findings.read + jobs.read + governance.propose | Sí | Sí (2026-12-29) | Sí (alpha.9) | Sin evidencia | Sin evidencia | No acreditado | Parcial: propone validación de laboratorio con revisión humana | pentest/lab_validation.py; tests/integration/test_pentest_lab_validation.py | Pin alpha.9 y E2E |
+| POST /v1/tenants/{tenant}/pentest/validations/{record_id}/execute-lab | governance.review (humano) + revisión vigente | Sí | Sí (2026-12-29) | Sí (alpha.9) | Sin evidencia | Sin evidencia | No acreditado | Parcial: sonda pura en gemelo sintético sin red ni credenciales reales | pentest/lab_validation.py; docs/ethical_hacking/VALIDACION-OFENSIVA-LAB-2026-12-29.md | Pin alpha.9 y E2E; nunca prueba objetivos reales |
+
+Pruebas ejecutadas el 2026-12-29: `tests.integration.test_pentest_lab_validation` → 8
+tests OK; `tests.integration.test_pentest_campaign` → 10 tests OK (escáner simulado;
+no acredita binarios reales); `tests.unit.test_host_bridge` → 11 OK; SDK
+`test/capability-package.test.mjs` + `test/client.test.mjs` → 20 pass, 1 skip (live
+contract sin servidor). Baseline AD-01 y validador documental ejecutados de nuevo
+tras los cambios.
 
 ## 4. Lectura cuantitativa
 
-- Capacidades C8 existentes: 38 implementadas y empaquetadas en alpha.8; 0 con E2E
+- Capacidades C8 existentes: 40 implementadas y empaquetadas en alpha.9; 0 con E2E
   acreditado en `agente` desde este entorno.
-- Capacidades del pentester autónomo: 6 rutas implementadas, probadas de foco y
-  exportadas a C8 en alpha.8; 0 con validación ofensiva real; 0 con explotación
-  confirmada. La frontera del LLM (`notebook`/`decide`) está implementada sin efectos
-  y sin adaptador real de modelo en el host.
+- Capacidades del pentester autónomo: 8 rutas implementadas, probadas de foco y
+  exportadas a C8 (6 del motor en alpha.8 y 2 de validación en alpha.9); 0 con
+  explotación en producción confirmada. La vulnerabilidad solo puede quedar
+  `lab_reproduced` en un gemelo sintético con revisión humana; la frontera del LLM
+  (`notebook`/`decide`) está implementada sin efectos y sin adaptador real de modelo
+  en el host.
 - El motor nuevo no reclama explotación: las hipótesis llevan `confirmed: false`,
   `exploitation: "unknown"`, `autonomous_validation: false` y
   `requires_human_authorized_validation: true`; el resumen devuelve

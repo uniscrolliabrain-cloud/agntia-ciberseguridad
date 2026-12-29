@@ -14,9 +14,9 @@ Leyenda de columnas:
   dos ficheros SDK de foco (20 pass, 1 skip) y los tests Python del pentester
   (validación de laboratorio, motor y puente host). No se ejecutaron suites completas
   ni CI.
-- **pack**: artefacto instalable. alpha.9: `0.1.0-alpha.9`, 40404 bytes, SHA256
-  `5b72e3ed6094beca39546dd78bf827182a5f8f891da3c7b557b7001ecf8a022d`, content digest
-  `7ec3603ac15654e01475a5e46de309756e15c37ef79ddc8fbb7ae8761f4ac8b2`.
+- **pack**: artefacto instalable. alpha.9: `0.1.0-alpha.9`, 40631 bytes, SHA256
+  `8d5f7a53eb8bf76a8be437c09dd10f8329e2fcca00ab49299fe52c271eacf093`, content digest
+  `3f718bf76eab800adbb7dc6e6e1cfcfceea135291d654d11056b96b6817b926c`.
   Se conserva alpha.8 (38 capacidades) para rollback.
 - **inst**: instalada en `agente`. **auth**: autorizada en `agente`.
 - **from_agent**: invocable de extremo a extremo desde `agente` (runner/chat).

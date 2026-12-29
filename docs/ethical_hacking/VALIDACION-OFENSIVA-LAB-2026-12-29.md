@@ -148,7 +148,7 @@ Pruebas ejecutadas el 2026-12-29:
 - `python3 -m unittest tests.integration.test_pentest_lab_validation` → 8 tests OK.
 - `python3 -m unittest tests.integration.test_pentest_campaign tests.unit.test_host_bridge` → 21 tests OK (10 + 11).
 - SDK TypeScript: `capability-package.test.mjs` + `client.test.mjs` → 20 pass, 1 skip (live contract sin servidor).
-- Empaquetado alpha.9: `downloads/agntia-ciberseguridad-0.1.0-alpha.9.tgz` (40404 bytes, SHA256 `5b72e3ed6094beca39546dd78bf827182a5f8f891da3c7b557b7001ecf8a022d`, content digest `7ec3603ac15654e01475a5e46de309756e15c37ef79ddc8fbb7ae8761f4ac8b2`); `verify-consumer` PASS; `pack:deterministic` produjo el mismo SHA256 dos veces.
+- Empaquetado alpha.9: `downloads/agntia-ciberseguridad-0.1.0-alpha.9.tgz` (40631 bytes, SHA256 `8d5f7a53eb8bf76a8be437c09dd10f8329e2fcca00ab49299fe52c271eacf093`, content digest `3f718bf76eab800adbb7dc6e6e1cfcfceea135291d654d11056b96b6817b926c`); `verify-consumer` PASS; `pack:deterministic` produjo el mismo SHA256 dos veces.
 
 Los tests usan escáner simulado y snapshots sintéticos; no acreditan ejecución
 de binarios reales ni pruebas sobre sistemas reales.

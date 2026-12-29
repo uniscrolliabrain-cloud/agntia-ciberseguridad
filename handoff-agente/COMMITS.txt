@@ -1,3 +1,6 @@
+8d23b7b 2026-12-29 feat(pentest): export lab validation capabilities as C8 alpha.9
+3a261e5 2026-12-29 feat(pentest): validacion ofensiva controlada en laboratorio sintetico
+4764457 2026-12-29 chore(c8): add alpha.8 manifest, handoff and docs
 bbecbe1 2026-12-29 feat(pentest): add LLM planner boundary and C8 alpha.8 export
 fc12fe1 2026-12-29 feat(pentest): add autonomous static campaign engine and inventory
 e703344 2026-12-29 docs(handoff): package Claudes Agente handoff in a dedicated folder

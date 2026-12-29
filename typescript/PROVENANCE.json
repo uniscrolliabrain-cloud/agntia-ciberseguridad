@@ -3,7 +3,7 @@
   "name": "@agntia/ciberseguridad",
   "version": "0.1.0-alpha.9",
   "files": {
-    "README.md": "3a4acf5a8095d402004da33a35d7d51a0325908ad875d51a277a20e71c7c4190",
+    "README.md": "4066aa528721d9a0ef675017229a3ed1398ff0e3c09f0645a4ebd839806ad0ad",
     "package.json": "336288c1632ef9bbdca171393b3e74b04a8ee42abe2d93185d04ee00c72a09ac",
     "dist/agent-tools.d.ts": "96a9f9a20fd3bf4f770afa51c70f95535745bc66c780a31fb204859e638d6bdc",
     "dist/agent-tools.js": "6f6a2d8f1656c32d799f1106b3e7dae07f9fdff1721727f36f4dc073f0a6cfbe",
@@ -28,5 +28,5 @@
     "dist/retest-projection.d.ts": "04790e023cd1304d006a75b7b8ccd9d00875c45195c2947fd25cf460c982286d",
     "dist/retest-projection.js": "fd997cb27694723ecedf7eac2b8535579c6e1f3135fc4b281a8355ae39245d0c"
   },
-  "content_digest": "7ec3603ac15654e01475a5e46de309756e15c37ef79ddc8fbb7ae8761f4ac8b2"
+  "content_digest": "3f718bf76eab800adbb7dc6e6e1cfcfceea135291d654d11056b96b6817b926c"
 }

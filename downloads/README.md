@@ -40,8 +40,8 @@ Contiene 38 capacidades C8: las 32 de alpha.7 más el pentester estático autón
 
 ## Artefacto C8 alpha.9
 
-- `agntia-ciberseguridad-0.1.0-alpha.9.tgz` (SHA256 `5b72e3ed6094beca39546dd78bf827182a5f8f891da3c7b557b7001ecf8a022d`, 40404 bytes)
+- `agntia-ciberseguridad-0.1.0-alpha.9.tgz` (SHA256 `8d5f7a53eb8bf76a8be437c09dd10f8329e2fcca00ab49299fe52c271eacf093`, 40631 bytes)
 - `agntia-ciberseguridad-0.1.0-alpha.9.install-manifest.json`
 - `agntia-ciberseguridad-0.1.0-alpha.9.tgz.sha256`
 
-Contiene 40 capacidades C8: las 38 de alpha.8 más la validación ofensiva controlada en laboratorio autorizado (`security.pentest.validation.propose` y `security.pentest.validation.execute`, con aprobación humana obligatoria en servidor y sondas puras sin red ni credenciales reales); procedencia `7ec3603ac15654e01475a5e46de309756e15c37ef79ddc8fbb7ae8761f4ac8b2`; `source_sha = SOURCE_SHA_ALPHA9`. Evidencia y límites en [docs/ethical_hacking/VALIDACION-OFENSIVA-LAB-2026-12-29.md](../docs/ethical_hacking/VALIDACION-OFENSIVA-LAB-2026-12-29.md). Se conservan alpha.5, alpha.6, alpha.7 y alpha.8. No es producción ni está integrado en Agente; ninguna capacidad ejecuta explotación en producción.
+Contiene 40 capacidades C8: las 38 de alpha.8 más la validación ofensiva controlada en laboratorio autorizado (`security.pentest.validation.propose` y `security.pentest.validation.execute`, con aprobación humana obligatoria en servidor y sondas puras sin red ni credenciales reales); procedencia `3f718bf76eab800adbb7dc6e6e1cfcfceea135291d654d11056b96b6817b926c`; `source_sha = 8d23b7bc76a652e0b335f1b1224f67d6cb1e4d0d`. Evidencia y límites en [docs/ethical_hacking/VALIDACION-OFENSIVA-LAB-2026-12-29.md](../docs/ethical_hacking/VALIDACION-OFENSIVA-LAB-2026-12-29.md). Se conservan alpha.5, alpha.6, alpha.7 y alpha.8. No es producción ni está integrado en Agente; ninguna capacidad ejecuta explotación en producción.
