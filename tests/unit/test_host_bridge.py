@@ -76,6 +76,12 @@ class HostCapabilityBridgeTests(unittest.TestCase):
             ("security.incident.open", "governance.propose"),
             ("security.remediation.propose", "governance.propose"),
             ("security.report.generate", "reports.create"),
+            ("security.pentest.plan", "audits.preview"),
+            ("security.pentest.submit", "jobs.submit"),
+            ("security.pentest.status.read", "findings.read"),
+            ("security.pentest.retest", "jobs.submit"),
+            ("security.pentest.notebook.read", "audits.preview"),
+            ("security.pentest.decide", "audits.preview"),
         ):
             with self.subTest(c8=c8):
                 self.service.authorize.reset_mock()

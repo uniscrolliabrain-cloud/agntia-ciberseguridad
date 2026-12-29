@@ -29,3 +29,11 @@ Contiene 22 capacidades C8 y la exportación `./code-projections`; procedencia `
 - `agntia-ciberseguridad-0.1.0-alpha.7.tgz.sha256`
 
 Contiene 32 capacidades C8 (10 nuevas sobre rutas existentes: activo, grant, snapshot, historial de hallazgo, informe, integridad de auditoría, presupuesto, fuentes legales fechadas y manifiestos de agente, más cancelación de job con aprobación); procedencia `d109a9bb7eed03d0f86ab8bfaff878228d71773be57cfdb1cab8dc1eac36df9b`; `source_sha = 1c6213395075a37a1066a7eb9700d75a6bf1ece8`. Se conservan alpha.5 y alpha.6. No es producción ni está integrado en Agente.
+
+## Artefacto C8 alpha.8
+
+- `agntia-ciberseguridad-0.1.0-alpha.8.tgz` (SHA256 `25f2cf863cb7ea7a701a8a9118c69ad01b5bb73ddff2158d7a3df8c53ea060d5`, 38731 bytes)
+- `agntia-ciberseguridad-0.1.0-alpha.8.install-manifest.json`
+- `agntia-ciberseguridad-0.1.0-alpha.8.tgz.sha256`
+
+Contiene 38 capacidades C8: las 32 de alpha.7 más el pentester estático autónomo (`security.pentest.plan`, `security.pentest.submit`, `security.pentest.status.read`, `security.pentest.retest`, `security.pentest.notebook.read` y `security.pentest.decide`); procedencia `fc5966b704633f50cfb6233f98250dade02a47f1e08eb660b4cc2547f1a394f6`. Evidencia y límites en [docs/ethical_hacking/PENTEST-AUTONOMO-2026-12-29.md](../docs/ethical_hacking/PENTEST-AUTONOMO-2026-12-29.md). Se conservan alpha.5, alpha.6 y alpha.7. No es producción ni está integrado en Agente; ninguna capacidad ejecuta explotación.

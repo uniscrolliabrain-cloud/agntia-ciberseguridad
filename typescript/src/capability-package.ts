@@ -1,6 +1,6 @@
 import { evaluateConfiguration } from "./config-evaluation.js";
 
-export const PACKAGE_VERSION = "0.1.0-alpha.7" as const;
+export const PACKAGE_VERSION = "0.1.0-alpha.8" as const;
 export interface CyberExecutionContext {
   tenantId: string; actorId: string; idempotencyKey: string; signal: AbortSignal;
 }
@@ -82,6 +82,23 @@ export interface ReportGenerateInput {
   asset_id?: string; job_ids?: string[]; owner_ref?: string;
   start?: string; end?: string;
 }
+export type PentestTool = "gitleaks" | "osv" | "semgrep" | "trivy";
+export interface PentestPlanInput {
+  asset_id: string; grant_id: string; snapshot_id: string; tools?: readonly PentestTool[];
+}
+export interface PentestStatusInput { asset_id: string; grant_id: string; }
+export interface PentestRetestInput {
+  asset_id: string; grant_id: string; snapshot_id: string; snapshot_hash: string;
+  expected_grant_revision: number; max_attempts?: number; maximum_cost_cents: 0;
+  finding_ids?: readonly string[];
+}
+export interface PentestNotebookInput {
+  asset_id: string; grant_id: string; snapshot_id?: string;
+}
+export interface PentestDecisionInput {
+  asset_id: string; grant_id: string; snapshot_id?: string; snapshot_hash?: string;
+  expected_grant_revision?: number; proposal_text: string;
+}
 
 /** Trusted host ports: reuse CyberSdkBridge, the existing client and server-side
  * identity resolver. Never accept a credential, resource selector or delegation
@@ -112,6 +129,12 @@ export interface CyberPackagePorts {
   governanceSourcesRead?(ctx: CyberExecutionContext, input: Record<string, never>): Promise<CyberPortResult>;
   agentManifestsRead?(ctx: CyberExecutionContext, input: Record<string, never>): Promise<CyberPortResult>;
   jobCancel?(ctx: CyberExecutionContext, input: JobCancelInput): Promise<CyberPortResult>;
+  pentestPlan?(ctx: CyberExecutionContext, input: PentestPlanInput): Promise<CyberPortResult>;
+  pentestSubmit?(ctx: CyberExecutionContext, input: PentestPlanInput): Promise<CyberPortResult>;
+  pentestStatus?(ctx: CyberExecutionContext, input: PentestStatusInput): Promise<CyberPortResult>;
+  pentestRetest?(ctx: CyberExecutionContext, input: PentestRetestInput): Promise<CyberPortResult>;
+  pentestNotebook?(ctx: CyberExecutionContext, input: PentestNotebookInput): Promise<CyberPortResult>;
+  pentestDecide?(ctx: CyberExecutionContext, input: PentestDecisionInput): Promise<CyberPortResult>;
 }
 
 export const CONFIGURATION_CAPABILITY_ID = "security.configuration.evaluate" as const;
@@ -143,6 +166,12 @@ export const BUDGET_READ_CAPABILITY_ID = "security.budget.read" as const;
 export const GOVERNANCE_SOURCES_READ_CAPABILITY_ID = "security.governance.sources.read" as const;
 export const AGENT_MANIFESTS_READ_CAPABILITY_ID = "security.agent.manifests.read" as const;
 export const JOB_CANCEL_CAPABILITY_ID = "security.job.cancel" as const;
+export const PENTEST_PLAN_CAPABILITY_ID = "security.pentest.plan" as const;
+export const PENTEST_SUBMIT_CAPABILITY_ID = "security.pentest.submit" as const;
+export const PENTEST_STATUS_CAPABILITY_ID = "security.pentest.status.read" as const;
+export const PENTEST_RETEST_CAPABILITY_ID = "security.pentest.retest" as const;
+export const PENTEST_NOTEBOOK_CAPABILITY_ID = "security.pentest.notebook.read" as const;
+export const PENTEST_DECIDE_CAPABILITY_ID = "security.pentest.decide" as const;
 const JOB_STATES = ["pending","running","completed","partial","failed","cancelled","blocked","reconciliation_required"] as const;
 
 const readSpecs = [
@@ -251,6 +280,24 @@ const remediationSchema = {type:"object",additionalProperties:false,
 const reportSchema = {type:"object",additionalProperties:false,
   properties:{asset_id:idSchema,job_ids:{type:"array",maxItems:50,items:idSchema},
     owner_ref:opaqueSchema,start:{type:"string"},end:{type:"string"}}};
+const pentestPlanSchema = {type:"object",additionalProperties:false,
+  required:["asset_id","grant_id","snapshot_id"],
+  properties:{asset_id:idSchema,grant_id:idSchema,snapshot_id:idSchema,
+    tools:{type:"array",minItems:1,maxItems:4,uniqueItems:true,
+      items:{enum:["gitleaks","osv","semgrep","trivy"]}}}};
+const pentestStatusSchema = {type:"object",additionalProperties:false,
+  required:["asset_id","grant_id"],properties:{asset_id:idSchema,grant_id:idSchema}};
+const pentestRetestSchema = {type:"object",additionalProperties:false,
+  required:["asset_id","grant_id","snapshot_id","snapshot_hash","expected_grant_revision"],
+  properties:{asset_id:idSchema,grant_id:idSchema,snapshot_id:idSchema,snapshot_hash:hashSchema,
+    expected_grant_revision:{type:"integer",minimum:0},max_attempts:{type:"integer",minimum:1,maximum:3},
+    maximum_cost_cents:{const:0},finding_ids:{type:"array",maxItems:50,uniqueItems:true,items:hashSchema}}};
+const pentestNotebookSchema = {type:"object",additionalProperties:false,required:["asset_id","grant_id"],
+  properties:{asset_id:idSchema,grant_id:idSchema,snapshot_id:idSchema}};
+const pentestDecisionSchema = {type:"object",additionalProperties:false,
+  required:["asset_id","grant_id","proposal_text"],
+  properties:{asset_id:idSchema,grant_id:idSchema,snapshot_id:idSchema,snapshot_hash:hashSchema,
+    expected_grant_revision:{type:"integer",minimum:0},proposal_text:{type:"string",maxLength:16384}}};
 
 export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
   if(typeof ports?.read !== "function") throw Error("SECURITY_HOST_PORT_REQUIRED");
@@ -390,6 +437,36 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       inputs:{schema:reportSchema},outputs:{schema:{...receiptSchema,properties:{...receiptSchema.properties,coverage_status:{type:"string"},security_guarantee:{const:false}}}},
       preconditions:["Host selects the tenant and bounded report scope"],
       risk:"low" as const,sideEffects:write("report-artifact"),requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_PLAN_CAPABILITY_ID,version:"1.0.0",name:"Plan an autonomous static pentest campaign",
+      description:"Order the allowed static scanners for an authorized asset, grant and snapshot. Read-only: no job, no scanner and no budget reservation.",
+      inputs:{schema:pentestPlanSchema},outputs:{schema:portOutput({schema_version:{const:1},execution_gate:{enum:["open","blocked"]},plan_hash:hashSchema,steps:{type:"array",minItems:1,maxItems:4},security_guarantee:{const:false}},["schema_version","execution_gate","plan_hash","steps"])},
+      preconditions:["Current host authorization, approved grant, verified snapshot and static_read profile only"],
+      risk:"low" as const,sideEffects:[{kind:"read" as const,target:"pentest-plan",reversible:true}],requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_SUBMIT_CAPABILITY_ID,version:"1.0.0",name:"Submit the next static pentest step",
+      description:"Admit the next pending scanner job through the existing queue when the server release gate allows it. The idempotency key and scope come from the host context, never from the prompt.",
+      inputs:{schema:pentestPlanSchema},outputs:{schema:portOutput({schema_version:{const:1},plan_hash:hashSchema,step:{type:"object"},job:{type:"object"},security_guarantee:{const:false}},["schema_version","plan_hash","step","job"])},
+      preconditions:["Current host authorization, approved grant, verified snapshot, pinned tool policy and host idempotency key"],
+      risk:"medium" as const,sideEffects:write("audit-job"),requiresApproval:true,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_STATUS_CAPABILITY_ID,version:"1.0.0",name:"Read static pentest campaign status",
+      description:"Read bounded jobs, findings and validation hypotheses for one authorized asset and grant. Hypotheses are never confirmed exploitation and confirmed_exploitable is always zero.",
+      inputs:{schema:pentestStatusSchema},outputs:{schema:portOutput({schema_version:{const:1},summary:{type:"object"},hypotheses:{type:"array",maxItems:50},next_actions:{type:"array"},security_guarantee:{const:false},autonomous_exploitation:{const:false}},["schema_version","summary","hypotheses"])},
+      preconditions:["Current host authorization for tenant-scoped findings and jobs"],
+      risk:"low" as const,sideEffects:[{kind:"read" as const,target:"pentest-status",reversible:true}],requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_RETEST_CAPABILITY_ID,version:"1.0.0",name:"Submit retest jobs for remediated findings",
+      description:"Admit bounded zero-cost retest jobs for remediated findings against a newer verified snapshot. A retest job does not verify the fix by itself.",
+      inputs:{schema:pentestRetestSchema},outputs:{schema:portOutput({schema_version:{const:1},count:{type:"integer",minimum:0,maximum:50},retest_jobs:{type:"array",maxItems:50},security_guarantee:{const:false}},["schema_version","count","retest_jobs"])},
+      preconditions:["Current host authorization, approved grant, newer verified snapshot and remediated findings"],
+      risk:"medium" as const,sideEffects:write("audit-job"),requiresApproval:true,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_NOTEBOOK_CAPABILITY_ID,version:"1.0.0",name:"Read the campaign notebook for an untrusted planner",
+      description:"Build a minimized server-side notebook of scope, budget, steps, findings and allowed actions. No side effects and no target location or credential.",
+      inputs:{schema:pentestNotebookSchema},outputs:{schema:portOutput({schema_version:{const:1},notebook_hash:hashSchema,allowed_actions:{type:"array",maxItems:5},security_guarantee:{const:false}},["schema_version","notebook_hash","allowed_actions"])},
+      preconditions:["Current host authorization and tenant-scoped asset and grant"],
+      risk:"low" as const,sideEffects:[{kind:"read" as const,target:"pentest-notebook",reversible:true}],requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_DECIDE_CAPABILITY_ID,version:"1.0.0",name:"Validate an untrusted model proposal against server state",
+      description:"Parse one closed JSON proposal from untrusted model text and validate the requested action against server state. No side effects: the host calls the typed capability named in the decision.",
+      inputs:{schema:pentestDecisionSchema},outputs:{schema:portOutput({schema_version:{const:1},decision:{enum:["execute","stop","needs_context","rejected"]},accepted:{type:"boolean"},requires_human_approval:{type:"boolean"},next_call:{type:["object","null"]},side_effects:{const:false},security_guarantee:{const:false}},["schema_version","decision","accepted","requires_human_approval","next_call"])},
+      preconditions:["Current host authorization; model text is untrusted and carries no identity, target or scope"],
+      risk:"low" as const,sideEffects:[{kind:"read" as const,target:"pentest-decision",reversible:true}],requiresApproval:false,idempotency:"idempotent" as const},
   ];
 
   function checkContext(ctx:CyberExecutionContext) {
@@ -445,6 +522,26 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
     return portResult(result,ctx);
   }
 
+  const PENTEST_TOOLS=["gitleaks","osv","semgrep","trivy"] as const;
+  const PENTEST_STEP_STATES=["ready_to_submit","ready_but_release_gate_blocked","already_submitted","budget_exhausted"] as const;
+  const PENTEST_ACTIONS=["plan","submit_next","retest","status","stop"] as const;
+  const PENTEST_DECISIONS=["execute","stop","needs_context","rejected"] as const;
+  const PENTEST_NEXT=["security.pentest.plan","security.pentest.submit","security.pentest.status.read","security.pentest.retest"] as const;
+  function pentestTool(value:unknown):PentestTool{
+    if(typeof value!=="string"||!PENTEST_TOOLS.includes(value as PentestTool))throw Error("SECURITY_INPUT_INVALID");
+    return value as PentestTool;
+  }
+  function pentestPlanRequest(value:Record<string,unknown>):PentestPlanInput{
+    const tools=optional(value.tools,v=>{const items=list(v,1,4,pentestTool);if(new Set(items).size!==items.length)throw Error("SECURITY_INPUT_INVALID");return items;});
+    return {asset_id:id(value.asset_id),grant_id:id(value.grant_id),snapshot_id:id(value.snapshot_id),
+      ...(tools===undefined?{}:{tools})};
+  }
+  function pentestJob(value:unknown,tenantId:string,assetId:string,grantId:string,snapshotId:string){
+    if(!isObject(value)||typeof value.id!=="string"||!ID.test(value.id)||value.tenant_id!==tenantId||
+      value.asset_id!==assetId||value.grant_id!==grantId||value.snapshot_id!==snapshotId||
+      typeof value.replayed!=="boolean"||!JOB_STATES.includes(String(value.state) as typeof JOB_STATES[number])) throw Error("SECURITY_RESULT_INVALID");
+    return value;
+  }
   const executors:Record<string,Executor> = {
     [CONFIGURATION_CAPABILITY_ID]:async(input,ctx)=>{
       checkContext(ctx);
@@ -771,6 +868,131 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       const result=await port(ctx,request);ctx.signal.throwIfAborted();
       const output=result?.output;
       if(!isObject(output)||typeof output.id!=="string"||!ID.test(output.id)||output.security_guarantee!==false||typeof output.coverage_status!=="string"||!isObject(output.summary)) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_PLAN_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestPlan);
+      const value=closed(input,["asset_id","grant_id","snapshot_id","tools"]);
+      const request=pentestPlanRequest(value);
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.security_guarantee!==false||
+        output.autonomous_exploitation!==false||output.tenant_id!==ctx.tenantId||
+        output.asset_id!==request.asset_id||output.grant_id!==request.grant_id||
+        output.snapshot_id!==request.snapshot_id||output.profile!=="static_read"||
+        !["open","blocked"].includes(String(output.execution_gate))||
+        typeof output.plan_hash!=="string"||!HASH.test(output.plan_hash)||
+        !Array.isArray(output.steps)||output.steps.length<1||output.steps.length>4||
+        output.steps.some(step=>!isObject(step)||typeof step.tool!=="string"||
+          !PENTEST_TOOLS.includes(step.tool as PentestTool)||
+          (request.tools!==undefined&&!request.tools.includes(step.tool as PentestTool))||
+          !PENTEST_STEP_STATES.includes(String(step.status) as typeof PENTEST_STEP_STATES[number])||
+          !Number.isInteger(step.order))) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_SUBMIT_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestSubmit);
+      if(!/^[A-Za-z0-9_-]{8,100}$/.test(ctx.idempotencyKey)) throw Error("SECURITY_CONTEXT_REQUIRED");
+      const value=closed(input,["asset_id","grant_id","snapshot_id","tools"]);
+      const request=pentestPlanRequest(value);
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      const step=isObject(output)?output.step:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.security_guarantee!==false||
+        typeof output.plan_hash!=="string"||!HASH.test(output.plan_hash)||
+        !isObject(step)||typeof step.tool!=="string"||!PENTEST_TOOLS.includes(step.tool as PentestTool)||
+        (request.tools!==undefined&&!request.tools.includes(step.tool as PentestTool))||
+        !isObject(output.job)) throw Error("SECURITY_RESULT_INVALID");
+      pentestJob(output.job,ctx.tenantId,request.asset_id,request.grant_id,request.snapshot_id);
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_STATUS_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestStatus);
+      const value=closed(input,["asset_id","grant_id"]);
+      const request={asset_id:id(value.asset_id),grant_id:id(value.grant_id)};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      const summary=isObject(output)?output.summary:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.tenant_id!==ctx.tenantId||
+        output.asset_id!==request.asset_id||output.grant_id!==request.grant_id||
+        !["open","blocked"].includes(String(output.execution_gate))||
+        output.security_guarantee!==false||output.autonomous_exploitation!==false||
+        output.validation_is_human_authorized!==true||!isObject(summary)||
+        summary.confirmed_exploitable!==0||!Number.isInteger(summary.findings)||(summary.findings as number)<0||
+        !Array.isArray(output.hypotheses)||output.hypotheses.length>50||
+        output.hypotheses.some(h=>!isObject(h)||h.confirmed!==false||h.exploitation!=="unknown"||
+          h.autonomous_validation!==false||h.requires_human_authorized_validation!==true)||
+        !Array.isArray(output.next_actions)) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_RETEST_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestRetest);
+      const value=closed(input,["asset_id","grant_id","snapshot_id","snapshot_hash","expected_grant_revision","max_attempts","maximum_cost_cents","finding_ids"]);
+      if(value.maximum_cost_cents!==undefined&&value.maximum_cost_cents!==0) throw Error("SECURITY_INPUT_INVALID");
+      const findingIds=optional(value.finding_ids,v=>{const items=list(v,0,50,hash);if(new Set(items).size!==items.length)throw Error("SECURITY_INPUT_INVALID");return items;});
+      const maxAttempts=optional(value.max_attempts,v=>integer(v,1,3));
+      const request:PentestRetestInput={asset_id:id(value.asset_id),grant_id:id(value.grant_id),
+        snapshot_id:id(value.snapshot_id),snapshot_hash:hash(value.snapshot_hash),
+        expected_grant_revision:integer(value.expected_grant_revision,0,Number.MAX_SAFE_INTEGER),
+        maximum_cost_cents:0,...(maxAttempts===undefined?{}:{max_attempts:maxAttempts}),
+        ...(findingIds===undefined?{}:{finding_ids:findingIds})};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.security_guarantee!==false||
+        output.asset_id!==request.asset_id||output.grant_id!==request.grant_id||
+        output.snapshot_id!==request.snapshot_id||!Array.isArray(output.retest_jobs)||
+        output.retest_jobs.length>50||output.count!==output.retest_jobs.length||
+        output.retest_jobs.some(item=>{
+          if(!isObject(item)||typeof item.finding_id!=="string"||!HASH.test(item.finding_id)||
+            typeof item.tool!=="string"||!PENTEST_TOOLS.includes(item.tool as PentestTool)||
+            (request.finding_ids!==undefined&&!request.finding_ids.includes(item.finding_id))||
+            !isObject(item.job)) return true;
+          try{pentestJob(item.job,ctx.tenantId,request.asset_id,request.grant_id,request.snapshot_id);}catch{return true;}
+          return false;
+        })) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_NOTEBOOK_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestNotebook);
+      const value=closed(input,["asset_id","grant_id","snapshot_id"]);
+      const snapshotId=optional(value.snapshot_id,id);
+      const request:PentestNotebookInput={asset_id:id(value.asset_id),grant_id:id(value.grant_id),
+        ...(snapshotId===undefined?{}:{snapshot_id:snapshotId})};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.tenant_id!==ctx.tenantId||
+        output.asset_id!==request.asset_id||output.grant_id!==request.grant_id||
+        output.security_guarantee!==false||output.autonomous_exploitation!==false||
+        typeof output.notebook_hash!=="string"||!HASH.test(output.notebook_hash)||
+        !Array.isArray(output.allowed_actions)||output.allowed_actions.length>5||
+        output.allowed_actions.some(a=>typeof a!=="string"||!PENTEST_ACTIONS.includes(a as typeof PENTEST_ACTIONS[number]))||
+        (request.snapshot_id!==undefined&&(!isObject(output.snapshot)||output.snapshot.snapshot_id!==request.snapshot_id))) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_DECIDE_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestDecide);
+      const value=closed(input,["asset_id","grant_id","snapshot_id","snapshot_hash","expected_grant_revision","proposal_text"]);
+      if(typeof value.proposal_text!=="string"||value.proposal_text.length>16384) throw Error("SECURITY_INPUT_INVALID");
+      const snapshotId=optional(value.snapshot_id,id),snapshotHash=optional(value.snapshot_hash,hash);
+      const revision=optional(value.expected_grant_revision,v=>integer(v,0,Number.MAX_SAFE_INTEGER));
+      const request:PentestDecisionInput={asset_id:id(value.asset_id),grant_id:id(value.grant_id),
+        proposal_text:value.proposal_text,
+        ...(snapshotId===undefined?{}:{snapshot_id:snapshotId}),
+        ...(snapshotHash===undefined?{}:{snapshot_hash:snapshotHash}),
+        ...(revision===undefined?{}:{expected_grant_revision:revision})};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.tenant_id!==ctx.tenantId||
+        output.asset_id!==request.asset_id||output.grant_id!==request.grant_id||
+        output.proposal_not_trusted!==true||output.side_effects!==false||
+        output.security_guarantee!==false||output.autonomous_exploitation!==false||
+        typeof output.accepted!=="boolean"||typeof output.requires_human_approval!=="boolean"||
+        !PENTEST_DECISIONS.includes(String(output.decision) as typeof PENTEST_DECISIONS[number])||
+        (output.accepted===false&&output.decision!=="rejected")||
+        (output.decision==="execute"&&output.next_call===null)||
+        !(output.next_call===null||(isObject(output.next_call)&&
+          PENTEST_NEXT.includes(String(output.next_call.capability) as typeof PENTEST_NEXT[number])))||
+        (output.action!==null&&(typeof output.action!=="string"||!PENTEST_ACTIONS.includes(output.action as typeof PENTEST_ACTIONS[number])))) throw Error("SECURITY_RESULT_INVALID");
       return {outcome:"confirmed",...portResult(result,ctx)};
     },
   };

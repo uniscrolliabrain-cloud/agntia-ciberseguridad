@@ -4,6 +4,8 @@ import {
   createCyberCapabilityPackage, CONFIGURATION_CAPABILITY_ID, PACKAGE_VERSION,
   AUDIT_PREVIEW_CAPABILITY_ID, AUDIT_SUBMIT_CAPABILITY_ID, FRAUD_EVALUATE_CAPABILITY_ID,
   INCIDENT_OPEN_CAPABILITY_ID, REMEDIATION_PROPOSE_CAPABILITY_ID, REPORT_GENERATE_CAPABILITY_ID,
+  PENTEST_PLAN_CAPABILITY_ID, PENTEST_SUBMIT_CAPABILITY_ID, PENTEST_STATUS_CAPABILITY_ID,
+  PENTEST_RETEST_CAPABILITY_ID, PENTEST_NOTEBOOK_CAPABILITY_ID, PENTEST_DECIDE_CAPABILITY_ID,
 } from "@agntia/ciberseguridad/capability-package";
 const snapshot={schema_version:1,mfa_required:true,tls_required:true,public_admin_access:false,audit_logging_enabled:null,backups_encrypted:true};
 const ctx=()=>({tenantId:"tenant-a",actorId:"actor-a",idempotencyKey:"claim-0001",signal:new AbortController().signal});
@@ -29,8 +31,8 @@ const fullPorts=(overrides={})=>({
 
 test("manifest and executors match, pure evaluation never calls host",async()=>{
  let calls=0;const p=createCyberCapabilityPackage({read:async()=>{calls++;throw Error("unexpected");}});
- assert.equal(p.manifest.version,PACKAGE_VERSION);assert.equal(p.manifest.version,"0.1.0-alpha.7");
- assert.equal(p.manifest.capabilities.length,32);
+ assert.equal(p.manifest.version,PACKAGE_VERSION);assert.equal(p.manifest.version,"0.1.0-alpha.8");
+ assert.equal(p.manifest.capabilities.length,38);
  assert.deepEqual(p.manifest.capabilities.map(x=>x.id).sort(),Object.keys(p.executors).sort());
  const a=await p.executors[CONFIGURATION_CAPABILITY_ID](snapshot,ctx());
  const b=await p.executors[CONFIGURATION_CAPABILITY_ID](snapshot,ctx());
@@ -98,4 +100,46 @@ test("fraud, incident, remediation and report reuse existing ports and reject sc
  await assert.rejects(drifted.executors[FRAUD_EVALUATE_CAPABILITY_ID](fraudInput,ctx()),/SECURITY_RESULT_SCOPE/);
  const simulated=createCyberCapabilityPackage(fullPorts({reportGenerate:async(c)=>receipt(c,{id:assetId,security_guarantee:true,coverage_status:"complete",summary:{}})}));
  await assert.rejects(simulated.executors[REPORT_GENERATE_CAPABILITY_ID]({},ctx()),/SECURITY_RESULT_INVALID/);
+});
+test("pentest capabilities fail closed without ports and validate server scope",async()=>{
+ const assetId="a".repeat(32), grantId="b".repeat(32), snapshotId="d".repeat(32), hash="e".repeat(64), jobId="f".repeat(32);
+ const planInput={asset_id:assetId,grant_id:grantId,snapshot_id:snapshotId};
+ const statusInput={asset_id:assetId,grant_id:grantId};
+ const retestInput={asset_id:assetId,grant_id:grantId,snapshot_id:snapshotId,snapshot_hash:hash,expected_grant_revision:1};
+ const notebookInput={asset_id:assetId,grant_id:grantId,snapshot_id:snapshotId};
+ const decisionInput={asset_id:assetId,grant_id:grantId,snapshot_id:snapshotId,snapshot_hash:hash,expected_grant_revision:1,proposal_text:"{\"schema_version\":1,\"action\":\"stop\",\"reason\":\"done for now\"}"};
+ const bare=createCyberCapabilityPackage({read:async(c,cap)=>good(c,cap)});
+ for(const [id,input] of [[PENTEST_PLAN_CAPABILITY_ID,planInput],[PENTEST_SUBMIT_CAPABILITY_ID,planInput],
+  [PENTEST_STATUS_CAPABILITY_ID,statusInput],[PENTEST_RETEST_CAPABILITY_ID,retestInput],
+  [PENTEST_NOTEBOOK_CAPABILITY_ID,notebookInput],[PENTEST_DECIDE_CAPABILITY_ID,decisionInput]])
+  await assert.rejects(bare.executors[id](input,ctx()),/SECURITY_HOST_PORT_UNAVAILABLE/);
+ const job={id:jobId,tenant_id:"tenant-a",asset_id:assetId,grant_id:grantId,snapshot_id:snapshotId,tool:"gitleaks",state:"pending",revision:0,result_hash:null,replayed:false};
+ const calls=[];
+ const full=(overrides={})=>createCyberCapabilityPackage({read:async(c,cap)=>good(c,cap),
+  pentestPlan:async(c,input)=>{calls.push(["plan",input]);return receipt(c,{schema_version:1,tenant_id:c.tenantId,asset_id:assetId,grant_id:grantId,snapshot_id:snapshotId,profile:"static_read",execution_gate:"open",plan_hash:hash,security_guarantee:false,autonomous_exploitation:false,steps:[{order:1,tool:"gitleaks",intent:"detect_secrets",status:"ready_to_submit"}]});},
+  pentestSubmit:async(c,input)=>{calls.push(["submit",input,c.idempotencyKey]);return receipt(c,{schema_version:1,plan_hash:hash,security_guarantee:false,step:{order:1,tool:"gitleaks",status:"ready_to_submit"},job});},
+  pentestStatus:async(c,input)=>{calls.push(["status",input]);return receipt(c,{schema_version:1,tenant_id:c.tenantId,asset_id:assetId,grant_id:grantId,execution_gate:"open",security_guarantee:false,autonomous_exploitation:false,validation_is_human_authorized:true,summary:{findings:0,confirmed_exploitable:0},hypotheses:[],next_actions:[]});},
+  pentestRetest:async(c,input)=>{calls.push(["retest",input]);return receipt(c,{schema_version:1,security_guarantee:false,asset_id:assetId,grant_id:grantId,snapshot_id:snapshotId,count:1,retest_jobs:[{finding_id:hash,tool:"gitleaks",job}]});},
+  pentestNotebook:async(c,input)=>{calls.push(["notebook",input]);return receipt(c,{schema_version:1,tenant_id:c.tenantId,asset_id:assetId,grant_id:grantId,security_guarantee:false,autonomous_exploitation:false,notebook_hash:hash,allowed_actions:["plan","status","stop"],snapshot:{snapshot_id:snapshotId,manifest_hash:hash}});},
+  pentestDecide:async(c,input)=>{calls.push(["decide",input]);return receipt(c,{schema_version:1,tenant_id:c.tenantId,asset_id:assetId,grant_id:grantId,proposal_not_trusted:true,side_effects:false,security_guarantee:false,autonomous_exploitation:false,accepted:true,decision:"execute",action:"submit_next",requires_human_approval:true,next_call:{capability:"security.pentest.submit",tool:"gitleaks"},reason_codes:["server_state_allows_submit"]});},
+  ...overrides});
+ const p=full();
+ assert.equal((await p.executors[PENTEST_PLAN_CAPABILITY_ID](planInput,ctx())).outcome,"confirmed");
+ await assert.rejects(p.executors[PENTEST_PLAN_CAPABILITY_ID]({...planInput,tools:["gitleaks","gitleaks"]},ctx()),/SECURITY_INPUT_INVALID/);
+ await assert.rejects(p.executors[PENTEST_PLAN_CAPABILITY_ID]({...planInput,target:"http://169.254.169.254"},ctx()),/SECURITY_CLOSED_INPUT/);
+ await assert.rejects(p.executors[PENTEST_PLAN_CAPABILITY_ID]({...planInput,tools:["trivy"]},ctx()),/SECURITY_RESULT_INVALID/);
+ await p.executors[PENTEST_SUBMIT_CAPABILITY_ID](planInput,ctx());
+ assert.equal(calls[2][2],"claim-0001");
+ await assert.rejects(p.executors[PENTEST_SUBMIT_CAPABILITY_ID](planInput,{...ctx(),idempotencyKey:"short"}),/SECURITY_CONTEXT_REQUIRED/);
+ assert.equal((await p.executors[PENTEST_STATUS_CAPABILITY_ID](statusInput,ctx())).output.summary.confirmed_exploitable,0);
+ assert.equal((await p.executors[PENTEST_RETEST_CAPABILITY_ID](retestInput,ctx())).output.count,1);
+ await assert.rejects(p.executors[PENTEST_RETEST_CAPABILITY_ID]({...retestInput,maximum_cost_cents:1},ctx()),/SECURITY_INPUT_INVALID/);
+ await assert.rejects(p.executors[PENTEST_RETEST_CAPABILITY_ID]({...retestInput,finding_ids:["1".repeat(64)]},ctx()),/SECURITY_RESULT_INVALID/);
+ assert.equal((await p.executors[PENTEST_NOTEBOOK_CAPABILITY_ID](notebookInput,ctx())).output.allowed_actions.length,3);
+ await assert.rejects(full({pentestNotebook:async(c)=>receipt(c,{schema_version:1,tenant_id:c.tenantId,asset_id:assetId,grant_id:grantId,security_guarantee:false,autonomous_exploitation:false,notebook_hash:hash,allowed_actions:["exploit"]})}).executors[PENTEST_NOTEBOOK_CAPABILITY_ID](notebookInput,ctx()),/SECURITY_RESULT_INVALID/);
+ assert.equal((await p.executors[PENTEST_DECIDE_CAPABILITY_ID](decisionInput,ctx())).output.decision,"execute");
+ await assert.rejects(p.executors[PENTEST_DECIDE_CAPABILITY_ID]({...decisionInput,command:"rm -rf /"},ctx()),/SECURITY_CLOSED_INPUT/);
+ await assert.rejects(p.executors[PENTEST_DECIDE_CAPABILITY_ID]({...decisionInput,proposal_text:"x".repeat(16385)},ctx()),/SECURITY_INPUT_INVALID/);
+ await assert.rejects(full({pentestDecide:async(c)=>receipt(c,{schema_version:1,tenant_id:c.tenantId,asset_id:assetId,grant_id:grantId,proposal_not_trusted:true,side_effects:false,security_guarantee:false,autonomous_exploitation:false,accepted:true,decision:"execute",action:"stop",requires_human_approval:false,next_call:null,reason_codes:[]})}).executors[PENTEST_DECIDE_CAPABILITY_ID](decisionInput,ctx()),/SECURITY_RESULT_INVALID/);
+ await assert.rejects(full({pentestStatus:async(c)=>receipt(c,{schema_version:1,tenant_id:"other",asset_id:assetId,grant_id:grantId,execution_gate:"open",security_guarantee:false,autonomous_exploitation:false,validation_is_human_authorized:true,summary:{findings:0,confirmed_exploitable:0},hypotheses:[],next_actions:[]})}).executors[PENTEST_STATUS_CAPABILITY_ID](statusInput,ctx()),/SECURITY_RESULT_INVALID/);
 });

@@ -1,4 +1,4 @@
-import {asset,budget,closed as wireClosed,delegated,integer as wireInteger,job,object,page,id as wireId,tenant as wireTenant,str as wireStr,type Asset,type Budget,type DelegatedRead,type Job,type Page,type RecordValue} from './contracts.js';
+import {asset,budget,closed as wireClosed,delegated,integer as wireInteger,job,object,page,id as wireId,tenant as wireTenant,str as wireStr,JOB_STATES,type Asset,type Budget,type DelegatedRead,type Job,type Page,type RecordValue} from './contracts.js';
 export type ErrorKind='auth'|'forbidden'|'not_found'|'validation'|'conflict'|'unavailable'|'timeout'|'contract'|'reconciliation_required'|'unsupported'|'rate_limit';
 export class CyberError extends Error{
  readonly kind:ErrorKind;readonly status:number;readonly retryable:boolean;readonly correlationId:string|null;
@@ -15,6 +15,14 @@ const tenant=(v:unknown)=>checked(()=>wireTenant(v));
 const str=(...p:Parameters<typeof wireStr>)=>checked(()=>wireStr(...p));
 const iso=(v:unknown)=>checked(()=>{const s=wireStr(v);if(s.length>40||!/(?:Z|[+-]\d{2}:\d{2})$/.test(s)||!Number.isFinite(Date.parse(s)))throw Error('contract');return s;});
 const hash=(v:unknown)=>checked(()=>wireStr(v,/^[a-f0-9]{64}$/));
+const pentestTool=(v:unknown)=>checked(()=>{if(typeof v!=='string'||!['gitleaks','osv','semgrep','trivy'].includes(v))throw Error('contract');return v;});
+const pentestTools=(v:unknown)=>v===undefined?undefined:checked(()=>{if(!Array.isArray(v)||v.length<1||v.length>4)throw Error('contract');const items=v.map(pentestTool);if(new Set(items).size!==items.length)throw Error('contract');return items;});
+function checkPentestPlan(v:unknown,tenantId:string,assetId:string,grantId:string,snapshotId:string,tools:string[]|undefined):RecordValue{
+ const r=object(v);const steps=r.steps;
+ if(r.schema_version!==1||r.tenant_id!==tenantId||r.asset_id!==assetId||r.grant_id!==grantId||r.snapshot_id!==snapshotId||r.profile!=='static_read'||!['open','blocked'].includes(String(r.execution_gate))||r.security_guarantee!==false||r.autonomous_exploitation!==false||typeof r.plan_hash!=='string'||!/^[a-f0-9]{64}$/.test(r.plan_hash)||!Array.isArray(steps)||steps.length<1||steps.length>4)throw Error('contract');
+ for(const item of steps){const step=object(item);if(!Number.isInteger(step.order)||typeof step.tool!=='string'||!['gitleaks','osv','semgrep','trivy'].includes(step.tool)||(tools!==undefined&&!tools.includes(step.tool))||!['ready_to_submit','ready_but_release_gate_blocked','already_submitted','budget_exhausted'].includes(String(step.status)))throw Error('contract');}
+ return r;
+}
 const opaque=(v:unknown)=>checked(()=>wireStr(v,/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/));
 type Options={baseUrl:string;approvedOrigins:readonly string[];tenantId:string;credential:()=>string|Promise<string>;timeoutMs?:number;correlationId?:string;fetch?:typeof fetch};
 export class CyberClient{
@@ -219,6 +227,40 @@ return {id:r.id,asset_id:r.asset_id,state:r.state,severity:str(r.severity,/^(inf
  }
  agentManifests():Promise<RecordValue>{
   return this.#request('GET','agents',v=>{const r=closed(v,['manifests','coverage','general_executor']);if(!Array.isArray(r.manifests)||r.manifests.length>100||r.general_executor!==false||typeof r.coverage!=='string')throw Error('contract');return r;});
+ }
+ pentestPlan(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['asset_id','grant_id','snapshot_id','tools']);const asset_id=id(p.asset_id),grant_id=id(p.grant_id),snapshot_id=id(p.snapshot_id);const tools=pentestTools(p.tools);
+  return this.#request('POST','pentest/plans',v=>checkPentestPlan(v,this.#tenant,asset_id,grant_id,snapshot_id,tools),{asset_id,grant_id,snapshot_id,...(tools===undefined?{}:{tools})});
+ }
+ pentestSubmitNext(input:unknown,idempotencyKey:string):Promise<RecordValue>{
+  if(typeof idempotencyKey!=='string'||!/^[A-Za-z0-9_-]{8,100}$/.test(idempotencyKey))throw new CyberError('validation',422);
+  const p=closed(input,['asset_id','grant_id','snapshot_id','tools']);const asset_id=id(p.asset_id),grant_id=id(p.grant_id),snapshot_id=id(p.snapshot_id);const tools=pentestTools(p.tools);
+  return this.#request('POST','pentest/jobs',v=>{const r=object(v);if(r.schema_version!==1||r.security_guarantee!==false||typeof r.plan_hash!=='string'||!/^[a-f0-9]{64}$/.test(r.plan_hash))throw Error('contract');const step=object(r.step);if(typeof step.tool!=='string'||!['gitleaks','osv','semgrep','trivy'].includes(step.tool)||(tools!==undefined&&!tools.includes(step.tool)))throw Error('contract');const j=object(r.job);id(j.id);if(j.tenant_id!==this.#tenant||j.asset_id!==asset_id||j.grant_id!==grant_id||j.snapshot_id!==snapshot_id||typeof j.replayed!=='boolean'||!JOB_STATES.includes(String(j.state) as typeof JOB_STATES[number]))throw Error('contract');return r;},{asset_id,grant_id,snapshot_id,...(tools===undefined?{}:{tools})},{'Idempotency-Key':idempotencyKey});
+ }
+ pentestStatus(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['asset_id','grant_id']);const asset_id=id(p.asset_id),grant_id=id(p.grant_id);
+  return this.#request('GET',`pentest/status?asset_id=${asset_id}&grant_id=${grant_id}`,v=>{const r=object(v);const s=object(r.summary);if(r.schema_version!==1||r.tenant_id!==this.#tenant||r.asset_id!==asset_id||r.grant_id!==grant_id||!['open','blocked'].includes(String(r.execution_gate))||r.security_guarantee!==false||r.autonomous_exploitation!==false||r.validation_is_human_authorized!==true||s.confirmed_exploitable!==0||!Number.isInteger(s.findings)||(s.findings as number)<0||!Array.isArray(r.hypotheses)||r.hypotheses.length>50||!Array.isArray(r.next_actions))throw Error('contract');return r;});
+ }
+ pentestRetest(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['asset_id','grant_id','snapshot_id','snapshot_hash','expected_grant_revision','max_attempts','maximum_cost_cents','finding_ids']);
+  const asset_id=id(p.asset_id),grant_id=id(p.grant_id),snapshot_id=id(p.snapshot_id),snapshotHash=hash(p.snapshot_hash);const expected_grant_revision=integer(p.expected_grant_revision,Number.MAX_SAFE_INTEGER);
+  const max_attempts=p.max_attempts===undefined?undefined:integer(p.max_attempts,3);if(max_attempts!==undefined&&max_attempts<1)throw new CyberError('validation',422);
+  if(p.maximum_cost_cents!==undefined&&p.maximum_cost_cents!==0)throw new CyberError('validation',422);
+  const finding_ids=p.finding_ids===undefined?undefined:checked(()=>{if(!Array.isArray(p.finding_ids)||p.finding_ids.length>50)throw Error('contract');const items=p.finding_ids.map(hash);if(new Set(items).size!==items.length)throw Error('contract');return items;});
+  const body={asset_id,grant_id,snapshot_id,snapshot_hash:snapshotHash,expected_grant_revision,maximum_cost_cents:0,...(max_attempts===undefined?{}:{max_attempts}),...(finding_ids===undefined?{}:{finding_ids})};
+  return this.#request('POST','pentest/retests',v=>{const r=object(v);if(r.schema_version!==1||r.security_guarantee!==false||r.asset_id!==asset_id||r.grant_id!==grant_id||r.snapshot_id!==snapshot_id||!Array.isArray(r.retest_jobs)||r.retest_jobs.length>50||r.count!==r.retest_jobs.length)throw Error('contract');for(const item of r.retest_jobs){const i=object(item);if(typeof i.finding_id!=='string'||!/^[a-f0-9]{64}$/.test(i.finding_id)||(finding_ids!==undefined&&!finding_ids.includes(i.finding_id))||typeof i.tool!=='string'||!['gitleaks','osv','semgrep','trivy'].includes(i.tool))throw Error('contract');const j=object(i.job);id(j.id);if(j.tenant_id!==this.#tenant||j.asset_id!==asset_id||j.grant_id!==grant_id||j.snapshot_id!==snapshot_id||typeof j.replayed!=='boolean'||!JOB_STATES.includes(String(j.state) as typeof JOB_STATES[number]))throw Error('contract');}return r;},body);
+ }
+ pentestNotebook(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['asset_id','grant_id','snapshot_id']);const asset_id=id(p.asset_id),grant_id=id(p.grant_id),snapshot_id=p.snapshot_id===undefined?undefined:id(p.snapshot_id);
+  return this.#request('POST','pentest/notebooks',v=>{const r=object(v);if(r.schema_version!==1||r.tenant_id!==this.#tenant||r.asset_id!==asset_id||r.grant_id!==grant_id||r.security_guarantee!==false||r.autonomous_exploitation!==false||typeof r.notebook_hash!=='string'||!/^[a-f0-9]{64}$/.test(r.notebook_hash)||!Array.isArray(r.allowed_actions)||r.allowed_actions.length>5||r.allowed_actions.some(a=>typeof a!=='string'||!['plan','submit_next','retest','status','stop'].includes(a)))throw Error('contract');if(snapshot_id!==undefined&&object(r.snapshot).snapshot_id!==snapshot_id)throw Error('contract');return r;},{asset_id,grant_id,...(snapshot_id===undefined?{}:{snapshot_id})});
+ }
+ pentestDecide(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['asset_id','grant_id','snapshot_id','snapshot_hash','expected_grant_revision','proposal_text']);
+  const asset_id=id(p.asset_id),grant_id=id(p.grant_id);
+  if(typeof p.proposal_text!=='string'||p.proposal_text.length>16384)throw new CyberError('validation',422);
+  const snapshot_id=p.snapshot_id===undefined?undefined:id(p.snapshot_id),snapshot_hash=p.snapshot_hash===undefined?undefined:hash(p.snapshot_hash),expected_grant_revision=p.expected_grant_revision===undefined?undefined:integer(p.expected_grant_revision,Number.MAX_SAFE_INTEGER);
+  const body={asset_id,grant_id,proposal_text:p.proposal_text,...(snapshot_id===undefined?{}:{snapshot_id}),...(snapshot_hash===undefined?{}:{snapshot_hash}),...(expected_grant_revision===undefined?{}:{expected_grant_revision})};
+  return this.#request('POST','pentest/decisions',v=>{const r=object(v);if(r.schema_version!==1||r.tenant_id!==this.#tenant||r.asset_id!==asset_id||r.grant_id!==grant_id||r.proposal_not_trusted!==true||r.side_effects!==false||r.security_guarantee!==false||r.autonomous_exploitation!==false||typeof r.accepted!=='boolean'||typeof r.requires_human_approval!=='boolean'||!['execute','stop','needs_context','rejected'].includes(String(r.decision))||!Array.isArray(r.reason_codes)||!(r.next_call===null||(typeof r.next_call==='object'&&r.next_call!==null&&['security.pentest.plan','security.pentest.submit','security.pentest.status.read','security.pentest.retest'].includes(String((r.next_call as RecordValue).capability)))))throw Error('contract');return r;},body);
  }
  #record(v:unknown):RecordValue{
   const r=object(v);id(r.id);if(r.tenant_id!==this.#tenant)throw Error('contract');str(r.kind);integer(r.revision);return r;
