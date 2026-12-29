@@ -1,3 +1,5 @@
+> **ACTUALIZACIÓN 2026-12-29 — handoff para Claude.** Todo el material para mover a `agente` está copiado en [`handoff-agente/`](../../handoff-agente/) de este repositorio (artefacto alpha.7, SDK, docs y allowlist). Como no se puede escribir en `agente`, Claude debe llevar ese contenido a una rama de campaña del padre. Ver [`HANDOFF-CLAUDE.md`](../../HANDOFF-CLAUDE.md). `agente` sigue sin modificar.
+>
 > **ACTUALIZACIÓN 2026-12-28 — CYBER-C8 ejecutado parcialmente.** Handoff concreto, puertos, SOPs, evidencia y rollback en [CYBER-C8-EJECUCION-2026-12-28.md](CYBER-C8-EJECUCION-2026-12-28.md). No se modificó el padre ni se desplegó.
 >
 > **ACTUALIZACIÓN 2026-12-28 — campaña Freebuff.** Handoff alpha.7 con 32 capacidades, reconciliación de ramas y pendientes en [FREEBUFF-AVANCE-2026-12-28.md](FREEBUFF-AVANCE-2026-12-28.md). El padre sigue sin modificar; sin tests/CI ejecutados.
