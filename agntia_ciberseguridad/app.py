@@ -258,4 +258,6 @@ def create_app(settings: Settings | None = None):
     register_billing(app,service,principal)
     from .workspace import register_workspace
     register_workspace(app,service,principal)
+    from .pentest.routes import register_pentest
+    register_pentest(app,service,principal)
     return app

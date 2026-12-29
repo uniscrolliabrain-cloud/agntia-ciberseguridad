@@ -1,3 +1,5 @@
+> **PENTESTER AUTÓNOMO — 2026-12-29:** nuevo motor de campaña estática en [`docs/ethical_hacking/PENTEST-AUTONOMO-2026-12-29.md`](ethical_hacking/PENTEST-AUTONOMO-2026-12-29.md) y [`INVENTARIO-CAPACIDADES-2026-12-29.md`](ethical_hacking/INVENTARIO-CAPACIDADES-2026-12-29.md). 4 rutas nuevas, 0 explotación confirmada, `production_enabled=false`.
+>
 > **HANDOFF PARA CLAUDE — 2026-12-29:** integración en el padre `agente` pendiente; todo el material de transferencia está en [`handoff-agente/`](../handoff-agente/) y el handoff principal en [`HANDOFF-CLAUDE.md`](../HANDOFF-CLAUDE.md). Rama: `campaign/claude-handoff-20261229`; `agente` no se modificó.
 >
 > **ÍNDICE OPERATIVO ACTUAL — 2026-11-16**
