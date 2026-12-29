@@ -87,7 +87,7 @@ referencia.
 | security.jobs.read | Sí (según auditoría) | Sin evidencia aquí | Sí (alpha.4 documentado; usar alpha.8) | Desconocido | Desconocido | No acreditado | No | misma | Fijar alpha.8, conectar puerto y E2E |
 | security.configuration.evaluate | Sí (evaluación offline) | Sin evidencia aquí | Sí (alpha.8) | Desconocido | Desconocido | No acreditado | No | capability-package.ts; host bridge sin puerto | Fijar alpha.8 y E2E; no realiza pentest |
 
-## 3. Motor de pentest autónomo añadido el 2026-12-29 (6 rutas, C8 alpha.8)
+## 3. Motor de pentest autónomo añadido el 2026-12-29 (8 rutas; 6 en C8 alpha.8)
 
 Implementación: `agntia_ciberseguridad/pentest/engine.py`, `planner.py` y `routes.py`.
 Exportado a C8 en alpha.8 como `security.pentest.plan`, `security.pentest.submit`,
@@ -103,6 +103,9 @@ Exportado a C8 en alpha.8 como `security.pentest.plan`, `security.pentest.submit
 | POST /v1/tenants/{tenant}/pentest/notebooks | audits.preview + findings.read + jobs.read | Sí | Sí (2026-12-29) | Sí (alpha.8) | Sin evidencia | Sin evidencia | No acreditado | Parcial: cuaderno minimizado para el LLM | pentest/planner.py; tests/integration/test_pentest_campaign.py | Pin y E2E; adaptador del LLM en el host |
 | POST /v1/tenants/{tenant}/pentest/decisions | audits.preview + findings.read + jobs.read | Sí | Sí (2026-12-29) | Sí (alpha.8) | Sin evidencia | Sin evidencia | No acreditado | Parcial: valida propuesta cerrada sin efectos | misma | Pin y E2E; libreta de decisiones en memoria canónica |
 
+| POST /v1/tenants/{tenant}/pentest/validations | audits.preview + findings.read + jobs.read + governance.propose | Sí | Sí (2026-12-29) | No (pendiente) | Sin evidencia | Sin evidencia | No acreditado | Parcial: propone validación de laboratorio con revisión humana | pentest/lab_validation.py; tests/integration/test_pentest_lab_validation.py | Export C8, pin y E2E |
+| POST /v1/tenants/{tenant}/pentest/validations/{record_id}/execute-lab | governance.review (humano) + revisión vigente | Sí | Sí (2026-12-29) | No (pendiente) | Sin evidencia | Sin evidencia | No acreditado | Parcial: sonda pura en gemelo sintético sin red ni credenciales reales | pentest/lab_validation.py; docs/ethical_hacking/VALIDACION-OFENSIVA-LAB-2026-12-29.md | Export C8, pin y E2E; nunca prueba objetivos reales |
+
 Pruebas ejecutadas el 2026-12-29: `tests.integration.test_pentest_campaign` → 10 tests
 OK (escáner simulado; no acredita binarios reales); `tests.unit.test_host_bridge` → 9
 OK; SDK `test/capability-package.test.mjs` + `test/client.test.mjs` → 18 pass, 1 skip
@@ -113,10 +116,12 @@ nuevo tras los cambios.
 
 - Capacidades C8 existentes: 38 implementadas y empaquetadas en alpha.8; 0 con E2E
   acreditado en `agente` desde este entorno.
-- Capacidades del pentester autónomo: 6 rutas implementadas, probadas de foco y
-  exportadas a C8 en alpha.8; 0 con validación ofensiva real; 0 con explotación
-  confirmada. La frontera del LLM (`notebook`/`decide`) está implementada sin efectos
-  y sin adaptador real de modelo en el host.
+- Capacidades del pentester autónomo: 8 rutas implementadas y probadas de foco
+  (6 exportadas a C8 en alpha.8 y 2 de validación de laboratorio aún sin C8); 0 con
+  explotación en producción confirmada. La vulnerabilidad solo puede quedar
+  `lab_reproduced` en un gemelo sintético con revisión humana; la frontera del LLM
+  (`notebook`/`decide`) está implementada sin efectos y sin adaptador real de modelo
+  en el host.
 - El motor nuevo no reclama explotación: las hipótesis llevan `confirmed: false`,
   `exploitation: "unknown"`, `autonomous_validation: false` y
   `requires_human_authorized_validation: true`; el resumen devuelve

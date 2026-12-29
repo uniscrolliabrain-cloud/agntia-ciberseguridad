@@ -142,6 +142,7 @@ class Settings(Model):
     agent_policy_expires_at: AwareDatetime|None=None
     verification_channels: dict[OpaqueId,VerificationChannel]=Field(default_factory=dict)
     remediation_fixture_refs: list[OpaqueId]=Field(default_factory=list,max_length=16)
+    validation_lab_refs: list[OpaqueId]=Field(default_factory=list,max_length=16)
     approved_egress_refs: list[OpaqueId]=Field(default_factory=list,max_length=16)
     max_request_bytes: Annotated[StrictInt, Field(ge=1024, le=1024 * 1024)] = 64 * 1024
     db_timeout_seconds: float = Field(default=1.0, ge=0.05, le=10)
