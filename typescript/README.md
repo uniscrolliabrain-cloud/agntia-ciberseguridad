@@ -62,13 +62,19 @@ su estado y el host ejecuta. El SDK añade `pentestPlan`, `pentestSubmitNext`,
 `pentestStatus`, `pentestRetest`, `pentestNotebook` y `pentestDecide`. Ninguna
 capacidad ejecuta explotación ni pruebas activas.
 
-Desde `0.1.0-alpha.9` la factoría expone 40 capacidades C8: las 38 anteriores
-más la validación ofensiva controlada en laboratorio autorizado
-(`security.pentest.validation.propose` y
-`security.pentest.validation.execute`). Ambas exigen aprobación humana en
-servidor: un analista propone sobre una hipótesis vigente, otro humano revisa
-con evidencia revisada y solo un humano autorizado ejecuta sondas puras sobre
-el snapshot sintético (sin red externa, sin credenciales reales y sin ejecutar
-código del activo). El SDK añade `pentestValidationPropose` y
-`pentestValidationExecute`. Los resultados quedan en `synthetic_lab_only` y
-nunca confirman explotación en producción.
+Desde `0.1.0-alpha.9` la factoría incorporó la validación ofensiva controlada en
+laboratorio autorizado (2 capacidades, 40 en total): un analista propone sobre
+una hipótesis vigente, otro humano revisa con evidencia revisada y solo un
+humano autorizado ejecuta sondas puras sobre el snapshot sintético.
+
+Desde `0.1.0-alpha.10` la factoría expone 45 capacidades C8: añade el catálogo
+de técnicas adversariales sintéticas (`security.pentest.attack.catalog.read`),
+la ejecución de escenarios de laboratorio con aprobación humana
+(`security.pentest.lab.run.propose` y `security.pentest.lab.run.execute`), la
+cobertura parcial e impacto (`security.pentest.coverage.read`) y la memoria
+canónica de decisiones del planificador (`security.pentest.decision.record`).
+El SDK añade `pentestAttackCatalog`, `pentestLabRunPropose`,
+`pentestLabRunExecute`, `pentestCoverage` y `pentestDecisionRecord`. Las sondas
+son puras, sin red externa, sin credenciales reales, sin ejecutar código del
+activo y sin exploits; los resultados quedan en `synthetic_lab_only` y nunca
+confirman explotación en producción.

@@ -7,6 +7,9 @@ import {
   PENTEST_PLAN_CAPABILITY_ID, PENTEST_SUBMIT_CAPABILITY_ID, PENTEST_STATUS_CAPABILITY_ID,
   PENTEST_RETEST_CAPABILITY_ID, PENTEST_NOTEBOOK_CAPABILITY_ID, PENTEST_DECIDE_CAPABILITY_ID,
   PENTEST_VALIDATION_PROPOSE_CAPABILITY_ID, PENTEST_VALIDATION_EXECUTE_CAPABILITY_ID,
+  PENTEST_ATTACK_CATALOG_CAPABILITY_ID, PENTEST_LAB_RUN_PROPOSE_CAPABILITY_ID,
+  PENTEST_LAB_RUN_EXECUTE_CAPABILITY_ID, PENTEST_COVERAGE_CAPABILITY_ID,
+  PENTEST_DECISION_RECORD_CAPABILITY_ID,
 } from "@agntia/ciberseguridad/capability-package";
 const snapshot={schema_version:1,mfa_required:true,tls_required:true,public_admin_access:false,audit_logging_enabled:null,backups_encrypted:true};
 const ctx=()=>({tenantId:"tenant-a",actorId:"actor-a",idempotencyKey:"claim-0001",signal:new AbortController().signal});
@@ -32,8 +35,8 @@ const fullPorts=(overrides={})=>({
 
 test("manifest and executors match, pure evaluation never calls host",async()=>{
  let calls=0;const p=createCyberCapabilityPackage({read:async()=>{calls++;throw Error("unexpected");}});
- assert.equal(p.manifest.version,PACKAGE_VERSION);assert.equal(p.manifest.version,"0.1.0-alpha.9");
- assert.equal(p.manifest.capabilities.length,40);
+ assert.equal(p.manifest.version,PACKAGE_VERSION);assert.equal(p.manifest.version,"0.1.0-alpha.10");
+ assert.equal(p.manifest.capabilities.length,45);
  assert.deepEqual(p.manifest.capabilities.map(x=>x.id).sort(),Object.keys(p.executors).sort());
  const a=await p.executors[CONFIGURATION_CAPABILITY_ID](snapshot,ctx());
  const b=await p.executors[CONFIGURATION_CAPABILITY_ID](snapshot,ctx());
@@ -174,4 +177,50 @@ test("pentest lab validation capabilities require human approval and reject drif
  await assert.rejects(full({pentestValidationExecute:async(c)=>receipt(c,{...executed,state:"reviewed"})}).executors[PENTEST_VALIDATION_EXECUTE_CAPABILITY_ID](executeInput,ctx()),/SECURITY_RESULT_INVALID/);
  await assert.rejects(full({pentestValidationExecute:async(c)=>receipt(c,{...executed,fields:{...executed.fields,result:{...probe,production_exploitation_confirmed:true}}})}).executors[PENTEST_VALIDATION_EXECUTE_CAPABILITY_ID](executeInput,ctx()),/SECURITY_RESULT_INVALID/);
  await assert.rejects(full({pentestValidationExecute:async(c)=>receipt(c,{...executed,fields:{...executed.fields,result_hash:"1".repeat(64)}})}).executors[PENTEST_VALIDATION_EXECUTE_CAPABILITY_ID](executeInput,ctx()),/SECURITY_RESULT_INVALID/);
+});
+test("pentest attack catalog, lab runs, coverage and decision memory fail closed and validate flags",async()=>{
+ const assetId="a".repeat(32), grantId="b".repeat(32), snapshotId="d".repeat(32), hash="e".repeat(64), recordId="c".repeat(32);
+ const runInput={asset_id:assetId,grant_id:grantId,snapshot_id:snapshotId,scenario_id:"synth-static-surface"};
+ const coverageInput={asset_id:assetId,grant_id:grantId};
+ const decisionInput={asset_id:assetId,grant_id:grantId,snapshot_id:snapshotId,notebook_hash:hash,proposal_text:"{\"schema_version\":1,\"action\":\"status\",\"reason\":\"check status\"}"};
+ const bare=createCyberCapabilityPackage({read:async(c,cap)=>good(c,cap)});
+ for(const [id,input] of [[PENTEST_ATTACK_CATALOG_CAPABILITY_ID,{}],[PENTEST_LAB_RUN_PROPOSE_CAPABILITY_ID,runInput],
+  [PENTEST_LAB_RUN_EXECUTE_CAPABILITY_ID,{record_id:recordId}],[PENTEST_COVERAGE_CAPABILITY_ID,coverageInput],
+  [PENTEST_DECISION_RECORD_CAPABILITY_ID,decisionInput]])
+  await assert.rejects(bare.executors[id](input,ctx()),/SECURITY_HOST_PORT_UNAVAILABLE/);
+ const catalog={schema_version:1,policy_version:"pentest-attack-catalog-v1",catalog_hash:hash,lab_only:true,external_network:false,active_network_executed:false,production_exploitation_confirmed:false,security_guarantee:false,
+  techniques:[{id:"AGT-REC-001",tactic:"credential_access",probe:"secret_canary_scan",lab_only:true,network:false,real_credentials:false,code_execution:false,destructive:false,persistence_or_evasion:false,requires_human_review:true}],
+  scenarios:[{id:"synth-static-surface",probes:["secret_canary_scan"],execution_mode:"synthetic_in_memory_probe",requires_human_review:true}]};
+ const runFields={asset_id:assetId,grant_id:grantId,snapshot_id:snapshotId,scenario_id:"synth-static-surface",target:"synthetic_lab_twin_only",execution_mode:"synthetic_in_memory_probe",external_network:false,active_network_executed:false,real_credentials:false,destructive:false,requires_human_review:true,human_review_evidence_required:true,production_impact:"not_tested",result:null};
+ const proposed={schema_version:1,id:recordId,kind:"pentest_lab_run",tenant_id:"tenant-a",revision:0,state:"proposed",record_hash:hash,fields:runFields};
+ const labResult={schema_version:1,outcome:"lab_reproduced",execution_mode:"synthetic_in_memory_probe",reproduced_in_synthetic_twin:true,confirmation_scope:"synthetic_lab_only",synthetic_twin_only:true,external_network:false,active_network_executed:false,real_credentials_used:false,code_executed_in_host:false,production_exploitation_confirmed:false,production_impact:"not_tested",result_digest:hash};
+ const executed={...proposed,revision:2,state:"executed_lab",fields:{...runFields,result:labResult,result_hash:hash}};
+ const coverage={schema_version:1,tenant_id:"tenant-a",asset_id:assetId,grant_id:grantId,coverage_status:"partial_static_and_synthetic_lab_only",report_digest:hash,security_guarantee:false,side_effects:false,autonomous_exploitation:false,tools:[],techniques:[],not_executed:["active_network_scanning"],impact:{confirmed_exploitable:0,production_impact:"not_tested",production_exploitation_confirmed:false}};
+ const decisionFields={asset_id:assetId,grant_id:grantId,notebook_hash:hash,proposal_sha256:hash,proposal_not_trusted:true,side_effects_of_decision:false,security_guarantee:false,autonomous_exploitation:false,accepted:true,decision:"execute",action:"status",requires_human_approval:false,next_call:{capability:"security.pentest.status.read"},reason_codes:["read_only_status"]};
+ const decisionRecord={schema_version:1,id:recordId,kind:"pentest_decision",tenant_id:"tenant-a",revision:0,state:"proposed",record_hash:hash,fields:decisionFields};
+ const full=(overrides={})=>createCyberCapabilityPackage({read:async(c,cap)=>good(c,cap),
+  pentestAttackCatalog:async(c)=>receipt(c,catalog),
+  pentestLabRunPropose:async(c)=>receipt(c,proposed),
+  pentestLabRunExecute:async(c)=>receipt(c,executed),
+  pentestCoverage:async(c)=>receipt(c,coverage),
+  pentestDecisionRecord:async(c)=>receipt(c,decisionRecord),
+  ...overrides});
+ const p=full();
+ for(const id of [PENTEST_LAB_RUN_PROPOSE_CAPABILITY_ID,PENTEST_LAB_RUN_EXECUTE_CAPABILITY_ID,PENTEST_DECISION_RECORD_CAPABILITY_ID]){
+  const spec=p.manifest.capabilities.find(x=>x.id===id);assert.equal(spec.requiresApproval,true);
+ }
+ assert.equal((await p.executors[PENTEST_ATTACK_CATALOG_CAPABILITY_ID]({},ctx())).output.lab_only,true);
+ assert.equal((await p.executors[PENTEST_LAB_RUN_PROPOSE_CAPABILITY_ID](runInput,ctx())).output.state,"proposed");
+ assert.equal((await p.executors[PENTEST_LAB_RUN_EXECUTE_CAPABILITY_ID]({record_id:recordId},ctx())).output.fields.result.outcome,"lab_reproduced");
+ assert.equal((await p.executors[PENTEST_COVERAGE_CAPABILITY_ID](coverageInput,ctx())).output.impact.confirmed_exploitable,0);
+ assert.equal((await p.executors[PENTEST_DECISION_RECORD_CAPABILITY_ID](decisionInput,ctx())).output.fields.next_call.capability,"security.pentest.status.read");
+ await assert.rejects(p.executors[PENTEST_LAB_RUN_PROPOSE_CAPABILITY_ID]({...runInput,scenario_id:"../real"},ctx()),/SECURITY_INPUT_INVALID/);
+ await assert.rejects(p.executors[PENTEST_LAB_RUN_PROPOSE_CAPABILITY_ID]({...runInput,target:"http://169.254.169.254"},ctx()),/SECURITY_CLOSED_INPUT/);
+ await assert.rejects(p.executors[PENTEST_ATTACK_CATALOG_CAPABILITY_ID]({probe:true},ctx()),/SECURITY_CLOSED_INPUT/);
+ await assert.rejects(p.executors[PENTEST_DECISION_RECORD_CAPABILITY_ID]({...decisionInput,force:true},ctx()),/SECURITY_CLOSED_INPUT/);
+ await assert.rejects(full({pentestAttackCatalog:async(c)=>receipt(c,{...catalog,techniques:[{...catalog.techniques[0],network:true}]})}).executors[PENTEST_ATTACK_CATALOG_CAPABILITY_ID]({},ctx()),/SECURITY_RESULT_INVALID/);
+ await assert.rejects(full({pentestLabRunPropose:async(c)=>receipt(c,{...proposed,fields:{...runFields,active_network_executed:true}})}).executors[PENTEST_LAB_RUN_PROPOSE_CAPABILITY_ID](runInput,ctx()),/SECURITY_RESULT_INVALID/);
+ await assert.rejects(full({pentestLabRunExecute:async(c)=>receipt(c,{...executed,fields:{...executed.fields,result:{...labResult,production_exploitation_confirmed:true}}})}).executors[PENTEST_LAB_RUN_EXECUTE_CAPABILITY_ID]({record_id:recordId},ctx()),/SECURITY_RESULT_INVALID/);
+ await assert.rejects(full({pentestCoverage:async(c)=>receipt(c,{...coverage,coverage_status:"complete"})}).executors[PENTEST_COVERAGE_CAPABILITY_ID](coverageInput,ctx()),/SECURITY_RESULT_INVALID/);
+ await assert.rejects(full({pentestDecisionRecord:async(c)=>receipt(c,{...decisionRecord,fields:{...decisionFields,side_effects_of_decision:true}})}).executors[PENTEST_DECISION_RECORD_CAPABILITY_ID](decisionInput,ctx()),/SECURITY_RESULT_INVALID/);
 });

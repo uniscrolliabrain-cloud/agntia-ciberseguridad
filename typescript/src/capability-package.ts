@@ -1,6 +1,6 @@
 import { evaluateConfiguration } from "./config-evaluation.js";
 
-export const PACKAGE_VERSION = "0.1.0-alpha.9" as const;
+export const PACKAGE_VERSION = "0.1.0-alpha.10" as const;
 export interface CyberExecutionContext {
   tenantId: string; actorId: string; idempotencyKey: string; signal: AbortSignal;
 }
@@ -103,6 +103,15 @@ export interface PentestValidationProposeInput {
   asset_id: string; grant_id: string; snapshot_id: string; hypothesis_id: string;
 }
 export interface PentestValidationExecuteInput { record_id: string; }
+export interface PentestLabRunProposeInput {
+  asset_id: string; grant_id: string; snapshot_id: string; scenario_id: string;
+}
+export interface PentestLabRunExecuteInput { record_id: string; }
+export interface PentestCoverageInput { asset_id: string; grant_id: string; }
+export interface PentestDecisionRecordInput {
+  asset_id: string; grant_id: string; snapshot_id?: string; snapshot_hash?: string;
+  expected_grant_revision?: number; notebook_hash: string; proposal_text: string;
+}
 
 /** Trusted host ports: reuse CyberSdkBridge, the existing client and server-side
  * identity resolver. Never accept a credential, resource selector or delegation
@@ -141,6 +150,11 @@ export interface CyberPackagePorts {
   pentestDecide?(ctx: CyberExecutionContext, input: PentestDecisionInput): Promise<CyberPortResult>;
   pentestValidationPropose?(ctx: CyberExecutionContext, input: PentestValidationProposeInput): Promise<CyberPortResult>;
   pentestValidationExecute?(ctx: CyberExecutionContext, input: PentestValidationExecuteInput): Promise<CyberPortResult>;
+  pentestAttackCatalog?(ctx: CyberExecutionContext, input: Record<string, never>): Promise<CyberPortResult>;
+  pentestLabRunPropose?(ctx: CyberExecutionContext, input: PentestLabRunProposeInput): Promise<CyberPortResult>;
+  pentestLabRunExecute?(ctx: CyberExecutionContext, input: PentestLabRunExecuteInput): Promise<CyberPortResult>;
+  pentestCoverage?(ctx: CyberExecutionContext, input: PentestCoverageInput): Promise<CyberPortResult>;
+  pentestDecisionRecord?(ctx: CyberExecutionContext, input: PentestDecisionRecordInput): Promise<CyberPortResult>;
 }
 
 export const CONFIGURATION_CAPABILITY_ID = "security.configuration.evaluate" as const;
@@ -180,6 +194,11 @@ export const PENTEST_NOTEBOOK_CAPABILITY_ID = "security.pentest.notebook.read" a
 export const PENTEST_DECIDE_CAPABILITY_ID = "security.pentest.decide" as const;
 export const PENTEST_VALIDATION_PROPOSE_CAPABILITY_ID = "security.pentest.validation.propose" as const;
 export const PENTEST_VALIDATION_EXECUTE_CAPABILITY_ID = "security.pentest.validation.execute" as const;
+export const PENTEST_ATTACK_CATALOG_CAPABILITY_ID = "security.pentest.attack.catalog.read" as const;
+export const PENTEST_LAB_RUN_PROPOSE_CAPABILITY_ID = "security.pentest.lab.run.propose" as const;
+export const PENTEST_LAB_RUN_EXECUTE_CAPABILITY_ID = "security.pentest.lab.run.execute" as const;
+export const PENTEST_COVERAGE_CAPABILITY_ID = "security.pentest.coverage.read" as const;
+export const PENTEST_DECISION_RECORD_CAPABILITY_ID = "security.pentest.decision.record" as const;
 const JOB_STATES = ["pending","running","completed","partial","failed","cancelled","blocked","reconciliation_required"] as const;
 
 const readSpecs = [
@@ -311,6 +330,19 @@ const pentestValidationProposeSchema = {type:"object",additionalProperties:false
   properties:{asset_id:idSchema,grant_id:idSchema,snapshot_id:idSchema,hypothesis_id:hashSchema}};
 const pentestValidationExecuteSchema = {type:"object",additionalProperties:false,
   required:["record_id"],properties:{record_id:idSchema}};
+const pentestLabRunProposeSchema = {type:"object",additionalProperties:false,
+  required:["asset_id","grant_id","snapshot_id","scenario_id"],
+  properties:{asset_id:idSchema,grant_id:idSchema,snapshot_id:idSchema,
+    scenario_id:{type:"string",pattern:"^[a-z0-9-]{1,64}$"}}};
+const pentestLabRunExecuteSchema = {type:"object",additionalProperties:false,
+  required:["record_id"],properties:{record_id:idSchema}};
+const pentestCoverageSchema = {type:"object",additionalProperties:false,
+  required:["asset_id","grant_id"],properties:{asset_id:idSchema,grant_id:idSchema}};
+const pentestDecisionRecordSchema = {type:"object",additionalProperties:false,
+  required:["asset_id","grant_id","notebook_hash","proposal_text"],
+  properties:{asset_id:idSchema,grant_id:idSchema,snapshot_id:idSchema,snapshot_hash:hashSchema,
+    expected_grant_revision:{type:"integer",minimum:0},notebook_hash:hashSchema,
+    proposal_text:{type:"string",maxLength:16384}}};
 
 export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
   if(typeof ports?.read !== "function") throw Error("SECURITY_HOST_PORT_REQUIRED");
@@ -490,6 +522,26 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
       inputs:{schema:pentestValidationExecuteSchema},outputs:{schema:portOutput({schema_version:{const:1},kind:{const:"pentest_validation"},state:{const:"executed_lab"},revision:{type:"integer",minimum:0},record_hash:hashSchema,fields:{type:"object"}},["kind","state","revision","record_hash","fields"])},
       preconditions:["Current host authorization, separate human review with reviewed evidence, server lab_mode and allowlisted asset"],
       risk:"medium" as const,sideEffects:write("governance-record"),requiresApproval:true,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_ATTACK_CATALOG_CAPABILITY_ID,version:"1.0.0",name:"Read the synthetic lab attack catalog",
+      description:"Read the declarative catalog of allowed synthetic lab techniques and scenarios. No probe runs, no network primitive and no exploit payload exists; production exploitation is never confirmed.",
+      inputs:{schema:emptySchema},outputs:{schema:portOutput({schema_version:{const:1},policy_version:{type:"string"},catalog_hash:hashSchema,technique_count:{type:"integer",minimum:0,maximum:50},scenario_count:{type:"integer",minimum:0,maximum:10},lab_only:{const:true},external_network:{const:false},active_network_executed:{const:false},production_exploitation_confirmed:{const:false},security_guarantee:{const:false}},["schema_version","policy_version","catalog_hash","technique_count","scenario_count"])},
+      preconditions:["Current host authorization for the selected tenant"],risk:"low" as const,sideEffects:[{kind:"read" as const,target:"pentest-attack-catalog",reversible:true}],requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_LAB_RUN_PROPOSE_CAPABILITY_ID,version:"1.0.0",name:"Propose a closed synthetic lab scenario run",
+      description:"Create a proposed governance record to run one closed synthetic scenario on a verified snapshot twin. The server requires lab_mode, an allowlisted asset and human review with reviewed evidence before execution. No network, no real credentials and no target code execution.",
+      inputs:{schema:pentestLabRunProposeSchema},outputs:{schema:portOutput({schema_version:{const:1},kind:{const:"pentest_lab_run"},state:{enum:["proposed","reviewed","executed_lab","stale_origin"]},revision:{type:"integer",minimum:0},record_hash:hashSchema,fields:{type:"object"}},["kind","state","revision","record_hash","fields"])},
+      preconditions:["Current host authorization, server lab_mode and allowlisted asset"],risk:"medium" as const,sideEffects:write("governance-record"),requiresApproval:true,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_LAB_RUN_EXECUTE_CAPABILITY_ID,version:"1.0.0",name:"Execute a human-reviewed synthetic lab scenario",
+      description:"Run pure offline probes for one closed scenario over the verified snapshot twin after a separate human reviewer approves with reviewed evidence. Results are synthetic_lab_only; active network execution and production exploitation stay false.",
+      inputs:{schema:pentestLabRunExecuteSchema},outputs:{schema:portOutput({schema_version:{const:1},kind:{const:"pentest_lab_run"},state:{const:"executed_lab"},revision:{type:"integer",minimum:0},record_hash:hashSchema,fields:{type:"object"}},["kind","state","revision","record_hash","fields"])},
+      preconditions:["Current host authorization, separate human review with reviewed evidence, server lab_mode and allowlisted asset"],risk:"medium" as const,sideEffects:write("governance-record"),requiresApproval:true,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_COVERAGE_CAPABILITY_ID,version:"1.0.0",name:"Read partial pentest coverage and impact summary",
+      description:"Read a server-built coverage and impact projection for one authorized campaign. Coverage is partial and static-only; active network, exploit payloads and production impact are not executed.",
+      inputs:{schema:pentestCoverageSchema},outputs:{schema:portOutput({schema_version:{const:1},coverage_status:{const:"partial_static_and_synthetic_lab_only"},report_digest:hashSchema,impact:{type:"object"},security_guarantee:{const:false},side_effects:{const:false}},["schema_version","coverage_status","report_digest","impact"])},
+      preconditions:["Current host authorization for tenant-scoped findings and jobs"],risk:"low" as const,sideEffects:[{kind:"read" as const,target:"pentest-coverage",reversible:true}],requiresApproval:false,idempotency:"idempotent" as const},
+    {...common,id:PENTEST_DECISION_RECORD_CAPABILITY_ID,version:"1.0.0",name:"Record a validated planner decision in canonical memory",
+      description:"Recompute the closed decision from untrusted model text and persist only hashes, action and reason codes in the governance store. No raw reason text, no target, no command and no automatic execution.",
+      inputs:{schema:pentestDecisionRecordSchema},outputs:{schema:portOutput({schema_version:{const:1},kind:{const:"pentest_decision"},state:{const:"proposed"},revision:{type:"integer",minimum:0},record_hash:hashSchema,fields:{type:"object"}},["kind","state","revision","record_hash","fields"])},
+      preconditions:["Current host authorization, current notebook hash and untrusted model text"],risk:"low" as const,sideEffects:write("governance-record"),requiresApproval:true,idempotency:"idempotent" as const},
   ];
 
   function checkContext(ctx:CyberExecutionContext) {
@@ -552,6 +604,9 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
   const PENTEST_NEXT=["security.pentest.plan","security.pentest.submit","security.pentest.status.read","security.pentest.retest"] as const;
   const PENTEST_VALIDATION_STATES=["proposed","reviewed","executed_lab","stale_origin"] as const;
   const PENTEST_LAB_OUTCOMES=["lab_reproduced","lab_not_reproduced","lab_inconclusive","lab_refused_non_synthetic"] as const;
+  const PENTEST_LAB_RUN_STATES=PENTEST_VALIDATION_STATES;
+  const PENTEST_CATALOG_TECHNIQUE=/^AGT-[A-Z]{3}-[0-9]{3}$/;
+  const PENTEST_SCENARIO=/^[a-z0-9-]{1,64}$/;
   function pentestTool(value:unknown):PentestTool{
     if(typeof value!=="string"||!PENTEST_TOOLS.includes(value as PentestTool))throw Error("SECURITY_INPUT_INVALID");
     return value as PentestTool;
@@ -1062,6 +1117,122 @@ export function createCyberCapabilityPackage(ports: CyberPackagePorts) {
         (probeResult.outcome==="lab_reproduced"
           ? (probeResult.reproduced_in_synthetic_twin!==true||probeResult.confirmation_scope!=="synthetic_lab_only")
           : (probeResult.reproduced_in_synthetic_twin!==false||probeResult.confirmation_scope!=="none"))) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_ATTACK_CATALOG_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestAttackCatalog);
+      const value=closed(input,[]);if(Reflect.ownKeys(value).length!==0) throw Error("SECURITY_CLOSED_INPUT");
+      const result=await port(ctx,{});ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      if(!isObject(output)||output.schema_version!==1||typeof output.policy_version!=="string"||
+        typeof output.catalog_hash!=="string"||!HASH.test(output.catalog_hash)||
+        output.lab_only!==true||output.external_network!==false||output.active_network_executed!==false||
+        output.production_exploitation_confirmed!==false||output.security_guarantee!==false||
+        !Array.isArray(output.techniques)||output.techniques.length<1||output.techniques.length>50||
+        output.techniques.some(t=>!isObject(t)||typeof t.id!=="string"||!PENTEST_CATALOG_TECHNIQUE.test(t.id)||
+          typeof t.tactic!=="string"||typeof t.probe!=="string"||t.lab_only!==true||t.network!==false||
+          t.real_credentials!==false||t.code_execution!==false||t.destructive!==false||
+          t.persistence_or_evasion!==false||t.requires_human_review!==true)||
+        !Array.isArray(output.scenarios)||output.scenarios.length<1||output.scenarios.length>10||
+        output.scenarios.some(s=>!isObject(s)||typeof s.id!=="string"||!PENTEST_SCENARIO.test(s.id)||
+          !Array.isArray(s.probes)||s.probes.length<1||s.execution_mode!=="synthetic_in_memory_probe"||
+          s.requires_human_review!==true)) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_LAB_RUN_PROPOSE_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestLabRunPropose);
+      const value=closed(input,["asset_id","grant_id","snapshot_id","scenario_id"]);
+      const request:PentestLabRunProposeInput={asset_id:id(value.asset_id),grant_id:id(value.grant_id),
+        snapshot_id:id(value.snapshot_id),scenario_id:text(value.scenario_id,1,64)};
+      if(!PENTEST_SCENARIO.test(request.scenario_id)) throw Error("SECURITY_INPUT_INVALID");
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      const fields=isObject(output)?output.fields:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.kind!=="pentest_lab_run"||
+        output.tenant_id!==ctx.tenantId||typeof output.id!=="string"||!ID.test(output.id)||
+        typeof output.record_hash!=="string"||!HASH.test(output.record_hash)||
+        !Number.isInteger(output.revision)||(output.revision as number)<0||
+        !PENTEST_LAB_RUN_STATES.includes(String(output.state) as typeof PENTEST_LAB_RUN_STATES[number])||
+        !isObject(fields)||fields.asset_id!==request.asset_id||fields.grant_id!==request.grant_id||
+        fields.snapshot_id!==request.snapshot_id||fields.scenario_id!==request.scenario_id||
+        fields.target!=="synthetic_lab_twin_only"||fields.execution_mode!=="synthetic_in_memory_probe"||
+        fields.external_network!==false||fields.active_network_executed!==false||
+        fields.real_credentials!==false||fields.destructive!==false||
+        fields.requires_human_review!==true||fields.human_review_evidence_required!==true||
+        fields.production_impact!=="not_tested") throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_LAB_RUN_EXECUTE_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestLabRunExecute);
+      const value=closed(input,["record_id"]);
+      const request:PentestLabRunExecuteInput={record_id:id(value.record_id)};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      const fields=isObject(output)?output.fields:undefined;
+      const labResult=isObject(fields)?fields.result:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.kind!=="pentest_lab_run"||
+        output.tenant_id!==ctx.tenantId||output.id!==request.record_id||output.state!=="executed_lab"||
+        typeof output.record_hash!=="string"||!HASH.test(output.record_hash)||
+        !Number.isInteger(output.revision)||(output.revision as number)<0||!isObject(fields)||
+        !isObject(labResult)||!PENTEST_LAB_OUTCOMES.includes(String(labResult.outcome) as typeof PENTEST_LAB_OUTCOMES[number])||
+        typeof labResult.result_digest!=="string"||!HASH.test(labResult.result_digest)||
+        fields.result_hash!==labResult.result_digest||labResult.execution_mode!=="synthetic_in_memory_probe"||
+        labResult.synthetic_twin_only!==true||labResult.external_network!==false||
+        labResult.active_network_executed!==false||labResult.real_credentials_used!==false||
+        labResult.code_executed_in_host!==false||labResult.production_exploitation_confirmed!==false||
+        labResult.production_impact!=="not_tested"||
+        (labResult.outcome==="lab_reproduced"
+          ? (labResult.reproduced_in_synthetic_twin!==true||labResult.confirmation_scope!=="synthetic_lab_only")
+          : (labResult.reproduced_in_synthetic_twin!==false||labResult.confirmation_scope!=="none"))) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_COVERAGE_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestCoverage);
+      const value=closed(input,["asset_id","grant_id"]);
+      const request:PentestCoverageInput={asset_id:id(value.asset_id),grant_id:id(value.grant_id)};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      const impact=isObject(output)?output.impact:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.tenant_id!==ctx.tenantId||
+        output.asset_id!==request.asset_id||output.grant_id!==request.grant_id||
+        output.coverage_status!=="partial_static_and_synthetic_lab_only"||
+        typeof output.report_digest!=="string"||!HASH.test(output.report_digest)||
+        output.security_guarantee!==false||output.side_effects!==false||output.autonomous_exploitation!==false||
+        !isObject(impact)||impact.confirmed_exploitable!==0||impact.production_impact!=="not_tested"||
+        impact.production_exploitation_confirmed!==false||!Array.isArray(output.tools)||
+        !Array.isArray(output.techniques)||!Array.isArray(output.not_executed)) throw Error("SECURITY_RESULT_INVALID");
+      return {outcome:"confirmed",...portResult(result,ctx)};
+    },
+    [PENTEST_DECISION_RECORD_CAPABILITY_ID]:async(input,ctx)=>{
+      checkContext(ctx);const port=requirePort(ports.pentestDecisionRecord);
+      const value=closed(input,["asset_id","grant_id","snapshot_id","snapshot_hash","expected_grant_revision","notebook_hash","proposal_text"]);
+      if(typeof value.proposal_text!=="string"||value.proposal_text.length>16384) throw Error("SECURITY_INPUT_INVALID");
+      const snapshotId=optional(value.snapshot_id,id),snapshotHash=optional(value.snapshot_hash,hash);
+      const revision=optional(value.expected_grant_revision,v=>integer(v,0,Number.MAX_SAFE_INTEGER));
+      const request:PentestDecisionRecordInput={asset_id:id(value.asset_id),grant_id:id(value.grant_id),
+        notebook_hash:hash(value.notebook_hash),proposal_text:value.proposal_text,
+        ...(snapshotId===undefined?{}:{snapshot_id:snapshotId}),
+        ...(snapshotHash===undefined?{}:{snapshot_hash:snapshotHash}),
+        ...(revision===undefined?{}:{expected_grant_revision:revision})};
+      const result=await port(ctx,request);ctx.signal.throwIfAborted();
+      const output=isObject(result)?result.output:undefined;
+      const fields=isObject(output)?output.fields:undefined;
+      const nextCall=isObject(fields)?fields.next_call:undefined;
+      if(!isObject(output)||output.schema_version!==1||output.kind!=="pentest_decision"||
+        output.tenant_id!==ctx.tenantId||typeof output.id!=="string"||!ID.test(output.id)||
+        output.state!=="proposed"||typeof output.record_hash!=="string"||!HASH.test(output.record_hash)||
+        !Number.isInteger(output.revision)||(output.revision as number)<0||!isObject(fields)||
+        fields.asset_id!==request.asset_id||fields.grant_id!==request.grant_id||
+        fields.notebook_hash!==request.notebook_hash||fields.proposal_not_trusted!==true||
+        fields.side_effects_of_decision!==false||fields.security_guarantee!==false||
+        fields.autonomous_exploitation!==false||typeof fields.accepted!=="boolean"||
+        typeof fields.requires_human_approval!=="boolean"||
+        typeof fields.proposal_sha256!=="string"||!HASH.test(fields.proposal_sha256)||
+        !PENTEST_DECISIONS.includes(String(fields.decision) as typeof PENTEST_DECISIONS[number])||
+        (fields.accepted===false&&fields.decision!=="rejected")||
+        (fields.action!==null&&(typeof fields.action!=="string"||!PENTEST_ACTIONS.includes(fields.action as typeof PENTEST_ACTIONS[number])))||
+        !(fields.next_call===null||(nextCall!==undefined&&isObject(nextCall)&&
+          PENTEST_NEXT.includes(String(nextCall.capability) as typeof PENTEST_NEXT[number])))) throw Error("SECURITY_RESULT_INVALID");
       return {outcome:"confirmed",...portResult(result,ctx)};
     },
   };

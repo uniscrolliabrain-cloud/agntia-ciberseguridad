@@ -29,8 +29,8 @@ try{
  writeFileSync(join(dir,"verify.mjs"),`import assert from "node:assert/strict";
 import {createCyberCapabilityPackage} from "@agntia/ciberseguridad/capability-package";
 const p=createCyberCapabilityPackage({read:async()=>{throw Error("offline only");}});
-assert.equal(p.manifest.capabilities.length,40);
-assert.equal(p.manifest.version,"0.1.0-alpha.9");
+assert.equal(p.manifest.capabilities.length,45);
+assert.equal(p.manifest.version,"0.1.0-alpha.10");
 assert.deepEqual(p.manifest.capabilities.map(x=>x.id).sort(),Object.keys(p.executors).sort());
 const ctx={tenantId:"fixture",actorId:"fixture",idempotencyKey:"fixture-claim",signal:new AbortController().signal};
 const result=await p.executors["security.configuration.evaluate"]({schema_version:1,mfa_required:true,tls_required:true,public_admin_access:false,audit_logging_enabled:null,backups_encrypted:true},ctx);
@@ -49,6 +49,11 @@ await assert.rejects(p.executors["security.pentest.notebook.read"]({asset_id:"a"
 await assert.rejects(p.executors["security.pentest.decide"]({asset_id:"a".repeat(32),grant_id:"b".repeat(32),proposal_text:"{}"},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
 await assert.rejects(p.executors["security.pentest.validation.propose"]({asset_id:"a".repeat(32),grant_id:"b".repeat(32),snapshot_id:"d".repeat(32),hypothesis_id:"e".repeat(64)},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
 await assert.rejects(p.executors["security.pentest.validation.execute"]({record_id:"c".repeat(32)},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
+await assert.rejects(p.executors["security.pentest.attack.catalog.read"]({},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
+await assert.rejects(p.executors["security.pentest.lab.run.propose"]({asset_id:"a".repeat(32),grant_id:"b".repeat(32),snapshot_id:"d".repeat(32),scenario_id:"synth-static-surface"},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
+await assert.rejects(p.executors["security.pentest.lab.run.execute"]({record_id:"c".repeat(32)},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
+await assert.rejects(p.executors["security.pentest.coverage.read"]({asset_id:"a".repeat(32),grant_id:"b".repeat(32)},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
+await assert.rejects(p.executors["security.pentest.decision.record"]({asset_id:"a".repeat(32),grant_id:"b".repeat(32),notebook_hash:"e".repeat(64),proposal_text:"{}"},ctx),/SECURITY_HOST_PORT_UNAVAILABLE/);
 const withPort=createCyberCapabilityPackage({read:async()=>{throw Error("offline only");},auditPreview:async()=>({tenantId:"fixture",actorId:"fixture",receiptRef:"c".repeat(32),securityGuarantee:false,output:{status:"preflight_passed",security_scan_executed:false,budget_reserved:false}})});
 const preview=await withPort.executors["security.audit.preview"]({asset_id:"a".repeat(32),grant_id:"b".repeat(32),profile:"static_read",requests:1,maximum_cost_cents:0},ctx);
 assert.equal(preview.outcome,"confirmed");assert.equal(preview.externalRef,"c".repeat(32));`);

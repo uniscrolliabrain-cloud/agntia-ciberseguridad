@@ -287,6 +287,42 @@ return {id:r.id,asset_id:r.asset_id,state:r.state,severity:str(r.severity,/^(inf
    return r;
   });
  }
+ pentestAttackCatalog(input:unknown={}):Promise<RecordValue>{
+  const p=closed(input,[]);if(Reflect.ownKeys(p).length!==0)throw new CyberError('validation',422);
+  return this.#request('GET','pentest/attack-catalog',v=>{const r=object(v);
+   if(r.schema_version!==1||typeof r.policy_version!=='string'||typeof r.catalog_hash!=='string'||!/^[a-f0-9]{64}$/.test(r.catalog_hash)||r.lab_only!==true||r.external_network!==false||r.active_network_executed!==false||r.production_exploitation_confirmed!==false||r.security_guarantee!==false||!Array.isArray(r.techniques)||r.techniques.length<1||r.techniques.length>50||!Array.isArray(r.scenarios)||r.scenarios.length<1||r.scenarios.length>10)throw Error('contract');
+   for(const item of r.techniques){const t=object(item);if(typeof t.id!=='string'||!/^AGT-[A-Z]{3}-[0-9]{3}$/.test(t.id)||t.lab_only!==true||t.network!==false||t.real_credentials!==false||t.code_execution!==false||t.destructive!==false||t.persistence_or_evasion!==false||t.requires_human_review!==true)throw Error('contract');}
+   return r;});
+ }
+ pentestLabRunPropose(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['asset_id','grant_id','snapshot_id','scenario_id']);
+  const asset_id=id(p.asset_id),grant_id=id(p.grant_id),snapshot_id=id(p.snapshot_id);
+  if(typeof p.scenario_id!=='string'||!/^[a-z0-9-]{1,64}$/.test(p.scenario_id))throw new CyberError('validation',422);
+  const scenario_id=p.scenario_id;
+  return this.#request('POST','pentest/lab-runs',v=>{const r=this.#record(v);if(r.schema_version!==1||r.kind!=='pentest_lab_run'||!PENTEST_VALIDATION_STATES.includes(String(r.state))||typeof r.record_hash!=='string'||!/^[a-f0-9]{64}$/.test(r.record_hash))throw Error('contract');const f=object(r.fields);if(f.asset_id!==asset_id||f.grant_id!==grant_id||f.snapshot_id!==snapshot_id||f.scenario_id!==scenario_id||f.target!=='synthetic_lab_twin_only'||f.execution_mode!=='synthetic_in_memory_probe'||f.external_network!==false||f.active_network_executed!==false||f.real_credentials!==false||f.destructive!==false||f.requires_human_review!==true||f.human_review_evidence_required!==true||f.production_impact!=='not_tested')throw Error('contract');return r;},{asset_id,grant_id,snapshot_id,scenario_id});
+ }
+ pentestLabRunExecute(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['record_id']);const record_id=id(p.record_id);
+  return this.#request('POST',`pentest/lab-runs/${record_id}/execute`,v=>{
+   const r=this.#record(v);
+   if(r.id!==record_id||r.kind!=='pentest_lab_run'||r.state!=='executed_lab'||typeof r.record_hash!=='string'||!/^[a-f0-9]{64}$/.test(r.record_hash))throw Error('contract');
+   const f=object(r.fields),result=object(f.result);
+   if(typeof f.result_hash!=='string'||typeof result.result_digest!=='string'||!/^[a-f0-9]{64}$/.test(result.result_digest)||f.result_hash!==result.result_digest||!PENTEST_LAB_OUTCOMES.includes(String(result.outcome))||result.execution_mode!=='synthetic_in_memory_probe'||result.synthetic_twin_only!==true||result.external_network!==false||result.active_network_executed!==false||result.real_credentials_used!==false||result.code_executed_in_host!==false||result.production_exploitation_confirmed!==false||result.production_impact!=='not_tested'||(result.outcome==='lab_reproduced'?(result.reproduced_in_synthetic_twin!==true||result.confirmation_scope!=='synthetic_lab_only'):(result.reproduced_in_synthetic_twin!==false||result.confirmation_scope!=='none')))throw Error('contract');
+   return r;
+  });
+ }
+ pentestCoverage(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['asset_id','grant_id']);const asset_id=id(p.asset_id),grant_id=id(p.grant_id);
+  return this.#request('POST','pentest/coverage-reports',v=>{const r=object(v);const impact=object(r.impact);if(r.schema_version!==1||r.tenant_id!==this.#tenant||r.asset_id!==asset_id||r.grant_id!==grant_id||r.coverage_status!=='partial_static_and_synthetic_lab_only'||typeof r.report_digest!=='string'||!/^[a-f0-9]{64}$/.test(r.report_digest)||r.security_guarantee!==false||r.side_effects!==false||r.autonomous_exploitation!==false||impact.confirmed_exploitable!==0||impact.production_impact!=='not_tested'||impact.production_exploitation_confirmed!==false||!Array.isArray(r.tools)||!Array.isArray(r.techniques)||!Array.isArray(r.not_executed))throw Error('contract');return r;},{asset_id,grant_id});
+ }
+ pentestDecisionRecord(input:unknown):Promise<RecordValue>{
+  const p=closed(input,['asset_id','grant_id','snapshot_id','snapshot_hash','expected_grant_revision','notebook_hash','proposal_text']);
+  const asset_id=id(p.asset_id),grant_id=id(p.grant_id),notebook_hash=hash(p.notebook_hash);
+  if(typeof p.proposal_text!=='string'||p.proposal_text.length>16384)throw new CyberError('validation',422);
+  const snapshot_id=p.snapshot_id===undefined?undefined:id(p.snapshot_id),snapshot_hash=p.snapshot_hash===undefined?undefined:hash(p.snapshot_hash),expected_grant_revision=p.expected_grant_revision===undefined?undefined:integer(p.expected_grant_revision,Number.MAX_SAFE_INTEGER);
+  const body={asset_id,grant_id,notebook_hash,proposal_text:p.proposal_text,...(snapshot_id===undefined?{}:{snapshot_id}),...(snapshot_hash===undefined?{}:{snapshot_hash}),...(expected_grant_revision===undefined?{}:{expected_grant_revision})};
+  return this.#request('POST','pentest/decision-records',v=>{const r=this.#record(v);if(r.schema_version!==1||r.kind!=='pentest_decision'||r.state!=='proposed'||typeof r.record_hash!=='string'||!/^[a-f0-9]{64}$/.test(r.record_hash))throw Error('contract');const f=object(r.fields);if(f.asset_id!==asset_id||f.grant_id!==grant_id||f.notebook_hash!==notebook_hash||f.proposal_not_trusted!==true||f.side_effects_of_decision!==false||f.security_guarantee!==false||f.autonomous_exploitation!==false||typeof f.accepted!=='boolean'||typeof f.requires_human_approval!=='boolean'||typeof f.proposal_sha256!=='string'||!/^[a-f0-9]{64}$/.test(f.proposal_sha256)||!['execute','stop','needs_context','rejected'].includes(String(f.decision))||(f.accepted===false&&f.decision!=='rejected')||(f.action!==null&&!['plan','submit_next','retest','status','stop'].includes(String(f.action)))||!(f.next_call===null||(typeof f.next_call==='object'&&f.next_call!==null&&['security.pentest.plan','security.pentest.submit','security.pentest.status.read','security.pentest.retest'].includes(String((f.next_call as RecordValue).capability)))))throw Error('contract');return r;},body);
+ }
  #record(v:unknown):RecordValue{
   const r=object(v);id(r.id);if(r.tenant_id!==this.#tenant)throw Error('contract');str(r.kind);integer(r.revision);return r;
  }
