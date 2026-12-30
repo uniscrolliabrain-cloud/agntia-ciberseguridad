@@ -56,6 +56,11 @@ _HOST_CAPABILITIES = {
     "security.pentest.decide": "audits.preview",
     "security.pentest.validation.propose": "governance.propose",
     "security.pentest.validation.execute": "governance.review",
+    "security.pentest.attack.catalog.read": "audits.preview",
+    "security.pentest.lab.run.propose": "governance.propose",
+    "security.pentest.lab.run.execute": "governance.review",
+    "security.pentest.coverage.read": "audits.preview",
+    "security.pentest.decision.record": "governance.propose",
 }
 
 

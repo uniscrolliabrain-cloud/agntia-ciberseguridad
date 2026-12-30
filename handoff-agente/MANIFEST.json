@@ -1,38 +1,53 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-29",
+  "generated_at": "2026-12-30",
   "repository": "uniscrolliabrain-cloud/agntia-ciberseguridad",
   "branch": "campaign/pentest-autonomo-20261229",
   "base_branch": "campaign/claude-handoff-20261229",
   "origin_main": "d9e10155175ef56e6bbc7aba0d6ce1c632b2d0ff",
   "handoff_base_head": "e7033447ab08134b7585ceb4397cac73085f18ed",
-  "implementation_head": "8d23b7bc76a652e0b335f1b1224f67d6cb1e4d0d",
+  "implementation_head": "e79f55124f8cf134ba1b53cda43b3db81b3d9dd3",
   "destination": "uniscrolliabrain-cloud/agente (pendiente; Claude lo mueve)",
   "artifact": {
     "package": "@agntia/ciberseguridad",
-    "version": "0.1.0-alpha.9",
-    "tarball": "artifacts/agntia-ciberseguridad-0.1.0-alpha.9.tgz",
-    "bytes": 40631,
-    "sha256": "8d5f7a53eb8bf76a8be437c09dd10f8329e2fcca00ab49299fe52c271eacf093",
-    "provenance_content_digest": "3f718bf76eab800adbb7dc6e6e1cfcfceea135291d654d11056b96b6817b926c",
-    "source_sha": "8d23b7bc76a652e0b335f1b1224f67d6cb1e4d0d",
-    "capabilities": 40
+    "version": "0.1.0-alpha.10",
+    "tarball": "artifacts/agntia-ciberseguridad-0.1.0-alpha.10.tgz",
+    "bytes": 43758,
+    "sha256": "2baef2b64df95e438d155b80a8021d0cfa2b31e4f742da7280621cd0b00789b1",
+    "provenance_content_digest": "2d535ba6f6e88967f40de93cd32bb9cd39c7371d49426622d0711c471c5fc4f1",
+    "source_sha": "e79f55124f8cf134ba1b53cda43b3db81b3d9dd3",
+    "capabilities": 45
   },
   "files": [
     {
       "path": "COMMITS.txt",
-      "bytes": 5563,
-      "sha256": "2808479cbc3bd39397eb7b341c7bd7af1e6097235ff64c39adbd23c0902a2dca"
+      "bytes": 5731,
+      "sha256": "0c29f4bbb8ccfc99c542c905b3feb6bd6746863632d38124ed12510a13f2933c"
     },
     {
       "path": "README.md",
-      "bytes": 1578,
-      "sha256": "baf965bcceeedef0c31c66d75abb4a581e7ca611efed63c2657155a2cf8460ef"
+      "bytes": 1608,
+      "sha256": "ab59e1c4c88a89d5f9baa58057b8ef08ad6fd180acf147abc5898d0d0c9f814e"
     },
     {
       "path": "artifacts/README.md",
-      "bytes": 4285,
-      "sha256": "f28b817ea0686bdb662cd919db73736b510f853cef583b75039670cc9f8612ac"
+      "bytes": 5287,
+      "sha256": "cb2b147f29555f1494f3e58512abd4c637b3eaee788e69fa8ac2c1aa0cf9e1a6"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.10.install-manifest.json",
+      "bytes": 438,
+      "sha256": "7a7693b8389f3431cc17f8e7e42d0d63756d31cb55cb4626911492115500b07a"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.10.tgz",
+      "bytes": 43758,
+      "sha256": "2baef2b64df95e438d155b80a8021d0cfa2b31e4f742da7280621cd0b00789b1"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.10.tgz.sha256",
+      "bytes": 117,
+      "sha256": "3665e38b4665379d5be84939fbf97d3416d0fc65f58a8735655c2356e64d3f48"
     },
     {
       "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.5.install-manifest.json",
@@ -206,8 +221,8 @@
     },
     {
       "path": "docs/ethical_hacking/INVENTARIO-CAPACIDADES-2026-12-29.md",
-      "bytes": 17637,
-      "sha256": "660314a73b365b8f351d0a0a3cbe19a2d45d66133ba5f1adf5a53821b5fa942a"
+      "bytes": 18115,
+      "sha256": "b21be7d3747ed018f79f7993526e31adb54723334b846f9b05d5d87565b88e45"
     },
     {
       "path": "docs/ethical_hacking/MT01-FINAL-ARQUITECTURA.md",
@@ -230,9 +245,14 @@
       "sha256": "e835b39dbad854ff61f127faa48a81383f09e515969d9f22904ddef322adf57c"
     },
     {
+      "path": "docs/ethical_hacking/PENTEST-ADVERSARIAL-LAB-2026-12-30.md",
+      "bytes": 15416,
+      "sha256": "fe9da6cd164567a79b29feb7d56e7fa773f350d2ac719fcba5571903ccb98ee9"
+    },
+    {
       "path": "docs/ethical_hacking/PENTEST-AUTONOMO-2026-12-29.md",
-      "bytes": 14655,
-      "sha256": "fa7bcfe2d5850a8e938ab651b10a7a17061bebeb07a2d73006127beab0b4f246"
+      "bytes": 14973,
+      "sha256": "12b8d95711d30084013352639870957f5be6125cf92bd83aaff5286731705f28"
     },
     {
       "path": "docs/ethical_hacking/VALIDACION-OFENSIVA-LAB-2026-12-29.md",
@@ -276,8 +296,8 @@
     },
     {
       "path": "host_bridge.py",
-      "bytes": 5271,
-      "sha256": "f6cc699c48d550c6c7d35f00ba1556fe299adf5bcae6dd2146fdb667ab4157e6"
+      "bytes": 5574,
+      "sha256": "702e54f793c51b9ce0d596c99350413b50f6dfa8c3dadd734babfee4e7d523f1"
     },
     {
       "path": "integration/candidate.mjs",
@@ -301,13 +321,13 @@
     },
     {
       "path": "sdk/PROVENANCE.json",
-      "bytes": 2565,
-      "sha256": "dfc43550bb29cde1ddc890fbc44079402e3f1b639cc7e350535f5620ed69b814"
+      "bytes": 2566,
+      "sha256": "15e1d91862d2aa2e1e5885e8a629cd7bc60ddca08d98d789c00c49af00ff4471"
     },
     {
       "path": "sdk/README.md",
-      "bytes": 5130,
-      "sha256": "4066aa528721d9a0ef675017229a3ed1398ff0e3c09f0645a4ebd839806ad0ad"
+      "bytes": 5554,
+      "sha256": "a91a9a4cf72ca589ef687964e610b1b2db1b4642c4f1331cbace212737409b9f"
     },
     {
       "path": "sdk/build-runtime.mjs",
@@ -316,13 +336,13 @@
     },
     {
       "path": "sdk/package-lock.json",
-      "bytes": 1214,
-      "sha256": "d94631e0d11bf9ff7137508c29c5829ddf7c54c5dedeab7259ae3d52ac4d4ccb"
+      "bytes": 1216,
+      "sha256": "0ba6bd560ee4a758e4247e6147f004d769bddf71f1c6acf38954cdc1c3002d46"
     },
     {
       "path": "sdk/package.json",
-      "bytes": 1066,
-      "sha256": "336288c1632ef9bbdca171393b3e74b04a8ee42abe2d93185d04ee00c72a09ac"
+      "bytes": 1067,
+      "sha256": "a5c550716046da8963c94c499603abc6a5809e7dbe5160e27e42b9678a3f71f7"
     },
     {
       "path": "sdk/scripts/pack.mjs",
@@ -336,8 +356,8 @@
     },
     {
       "path": "sdk/scripts/verify-consumer.mjs",
-      "bytes": 5962,
-      "sha256": "9ab2c127c5297b09f0375e30688dcbb489a9125481c9e976aa565ddb923d2aed"
+      "bytes": 6800,
+      "sha256": "6a902e668943865e72ede824e9bbe5008d9265cb264fc143057695733da0b3a1"
     },
     {
       "path": "sdk/src/agent-tools.ts",
@@ -346,13 +366,13 @@
     },
     {
       "path": "sdk/src/capability-package.ts",
-      "bytes": 96964,
-      "sha256": "616dcd3844e960da5db6ac39c9595c24657ad61d8212d9ba4aa75f366456da60"
+      "bytes": 113871,
+      "sha256": "7022820074ece2d02c12f63c2dcd2a85fa4f700a9da7b125594cb93215a772ac"
     },
     {
       "path": "sdk/src/client.ts",
-      "bytes": 42454,
-      "sha256": "7ee08abf6e08ca6c0bcfc38e4a92ba7b4440d1b7262e26a74dd9768e19db9e5b"
+      "bytes": 48902,
+      "sha256": "eb42ce88d677c9e66332202de5cda5afebe98407114077e4264b6af881b64645"
     },
     {
       "path": "sdk/src/code-projections.ts",
@@ -401,13 +421,13 @@
     },
     {
       "path": "sdk/test/capability-package.test.mjs",
-      "bytes": 20046,
-      "sha256": "5bf2e08f024c67ca92cc4e8d37808c76df8d0d48d0d590ddd65d465a8f688373"
+      "bytes": 26937,
+      "sha256": "9c09b97c2b8d97125c2800f1dfc04f5e3faa74723d314938ebc11a2b62082dbe"
     },
     {
       "path": "sdk/test/client.test.mjs",
-      "bytes": 24883,
-      "sha256": "23b7632037f4ec0a0133dda971d8ce3b0fbd98c03a6cb871b3cfdbb31b507d95"
+      "bytes": 30157,
+      "sha256": "3f86aca20a80fb3bea9de6ae87bb4bf7115ecab635da30adc145b81c274a0ced"
     },
     {
       "path": "sdk/test/code-correlation.test.mjs",

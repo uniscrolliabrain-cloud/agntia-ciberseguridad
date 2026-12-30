@@ -1,5 +1,12 @@
 # Inventario de capacidades — 2026-12-29
 
+> **Actualización 2026-12-30:** el paquete vigente es `0.1.0-alpha.10` con 45
+> capacidades C8. Se añaden `security.pentest.attack.catalog.read`,
+> `security.pentest.lab.run.propose`, `security.pentest.lab.run.execute`,
+> `security.pentest.coverage.read` y `security.pentest.decision.record`; todas
+> mantienen laboratorio sintético, revisión humana y `production_enabled=false`.
+> Detalle en [PENTEST-ADVERSARIAL-LAB-2026-12-30.md](PENTEST-ADVERSARIAL-LAB-2026-12-30.md).
+
 Alcance de esta medición: código real de `agntia-ciberseguridad` en la rama de campaña
 (HEAD de trabajo 2026-12-29, base `e703344` + motor pentest de esta campaña) y lo que
 la auditoría del owner reporta sobre `agente`. **No** hay acceso de escritura ni

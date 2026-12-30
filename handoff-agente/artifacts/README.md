@@ -47,3 +47,11 @@ Contiene 38 capacidades C8: las 32 de alpha.7 más el pentester estático autón
 - `agntia-ciberseguridad-0.1.0-alpha.9.tgz.sha256`
 
 Contiene 40 capacidades C8: las 38 de alpha.8 más la validación ofensiva controlada en laboratorio autorizado (`security.pentest.validation.propose` y `security.pentest.validation.execute`, con aprobación humana obligatoria en servidor y sondas puras sin red ni credenciales reales); procedencia `3f718bf76eab800adbb7dc6e6e1cfcfceea135291d654d11056b96b6817b926c`; `source_sha = 8d23b7bc76a652e0b335f1b1224f67d6cb1e4d0d`. Se conservan alpha.5, alpha.6, alpha.7 y alpha.8. No es producción ni está integrado en Agente; ninguna capacidad ejecuta explotación en producción.
+
+## Artefacto C8 alpha.10
+
+- `agntia-ciberseguridad-0.1.0-alpha.10.tgz` (SHA256 `2baef2b64df95e438d155b80a8021d0cfa2b31e4f742da7280621cd0b00789b1`, 43758 bytes)
+- `agntia-ciberseguridad-0.1.0-alpha.10.install-manifest.json`
+- `agntia-ciberseguridad-0.1.0-alpha.10.tgz.sha256`
+
+Contiene 45 capacidades C8: las 40 de alpha.9 más el catálogo adversarial sintético (`security.pentest.attack.catalog.read`), los escenarios de laboratorio con aprobación humana (`security.pentest.lab.run.propose` y `security.pentest.lab.run.execute`), la cobertura parcial e impacto (`security.pentest.coverage.read`) y la memoria canónica de decisiones (`security.pentest.decision.record`); procedencia `2d535ba6f6e88967f40de93cd32bb9cd39c7371d49426622d0711c471c5fc4f1`; `source_sha = e79f55124f8cf134ba1b53cda43b3db81b3d9dd3`. Se conservan alpha.5 a alpha.9. No es producción ni está integrado en Agente; no hay red activa, exploits ni credenciales reales, y ninguna capacidad confirma explotación en producción.

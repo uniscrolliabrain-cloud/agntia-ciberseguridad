@@ -1,3 +1,5 @@
+e79f551 2026-12-30 feat(pentest): add adversarial synthetic lab catalog, runs and coverage
+e35b412 2026-12-29 chore(c8): add alpha.9 install manifest, handoff and docs
 8d23b7b 2026-12-29 feat(pentest): export lab validation capabilities as C8 alpha.9
 3a261e5 2026-12-29 feat(pentest): validacion ofensiva controlada en laboratorio sintetico
 4764457 2026-12-29 chore(c8): add alpha.8 manifest, handoff and docs
