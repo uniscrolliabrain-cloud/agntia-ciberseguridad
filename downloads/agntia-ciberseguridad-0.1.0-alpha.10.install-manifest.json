@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "package": "@agntia/ciberseguridad",
+  "version": "0.1.0-alpha.10",
+  "digest": "2baef2b64df95e438d155b80a8021d0cfa2b31e4f742da7280621cd0b00789b1",
+  "host_ref": "agente@lab",
+  "tenant": "lab-cyber",
+  "capabilities": [
+    "assets.read",
+    "findings.read",
+    "jobs.read",
+    "notes.propose"
+  ],
+  "created_at": "2026-12-30T10:49:03.638663Z",
+  "source_sha": "e79f55124f8cf134ba1b53cda43b3db81b3d9dd3"
+}

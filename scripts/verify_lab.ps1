@@ -18,7 +18,10 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
 } else { Write-Output 'Docker NOT VERIFIED: executable unavailable.' }
 # Docker is diagnostic on Windows; the mandatory Linux container gate runs separately.
 # Explicit successful exit avoids propagating the optional docker probe's native exit code.
+# All mandatory checks above must succeed; the Docker probe is informational.
+# Linux OCI verification is a separate required workflow, not this Windows smoke.
 # No Set-ExecutionPolicy, global installs, secret printing or destructive reset.
 
 } finally { Pop-Location }
+$global:LASTEXITCODE = 0
 exit 0

@@ -27,6 +27,15 @@ jobs:
       - if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/verify_lab.ps1
+      - name: Windows smoke does not claim Docker when the daemon is unavailable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          function docker { $global:LASTEXITCODE = 1 }
+          $result = & ./scripts/verify_lab.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Optional Docker probe failed package smoke' }
+          if ($result -notcontains 'Docker NOT VERIFIED: daemon/socket unavailable.') { throw 'Missing honest Docker status' }
+          Remove-Item Function:docker
       - if: runner.os == 'Linux'
         run: bash scripts/verify_lab.sh
       - if: runner.os == 'Linux'

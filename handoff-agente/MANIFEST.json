@@ -1,0 +1,493 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-30",
+  "repository": "uniscrolliabrain-cloud/agntia-ciberseguridad",
+  "branch": "campaign/pentest-autonomo-20261229",
+  "base_branch": "campaign/claude-handoff-20261229",
+  "origin_main": "d9e10155175ef56e6bbc7aba0d6ce1c632b2d0ff",
+  "handoff_base_head": "e7033447ab08134b7585ceb4397cac73085f18ed",
+  "implementation_head": "e79f55124f8cf134ba1b53cda43b3db81b3d9dd3",
+  "destination": "uniscrolliabrain-cloud/agente (pendiente; Claude lo mueve)",
+  "artifact": {
+    "package": "@agntia/ciberseguridad",
+    "version": "0.1.0-alpha.10",
+    "tarball": "artifacts/agntia-ciberseguridad-0.1.0-alpha.10.tgz",
+    "bytes": 43758,
+    "sha256": "2baef2b64df95e438d155b80a8021d0cfa2b31e4f742da7280621cd0b00789b1",
+    "provenance_content_digest": "2d535ba6f6e88967f40de93cd32bb9cd39c7371d49426622d0711c471c5fc4f1",
+    "source_sha": "e79f55124f8cf134ba1b53cda43b3db81b3d9dd3",
+    "capabilities": 45
+  },
+  "files": [
+    {
+      "path": "COMMITS.txt",
+      "bytes": 5731,
+      "sha256": "0c29f4bbb8ccfc99c542c905b3feb6bd6746863632d38124ed12510a13f2933c"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1608,
+      "sha256": "ab59e1c4c88a89d5f9baa58057b8ef08ad6fd180acf147abc5898d0d0c9f814e"
+    },
+    {
+      "path": "artifacts/README.md",
+      "bytes": 5287,
+      "sha256": "cb2b147f29555f1494f3e58512abd4c637b3eaee788e69fa8ac2c1aa0cf9e1a6"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.10.install-manifest.json",
+      "bytes": 438,
+      "sha256": "7a7693b8389f3431cc17f8e7e42d0d63756d31cb55cb4626911492115500b07a"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.10.tgz",
+      "bytes": 43758,
+      "sha256": "2baef2b64df95e438d155b80a8021d0cfa2b31e4f742da7280621cd0b00789b1"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.10.tgz.sha256",
+      "bytes": 117,
+      "sha256": "3665e38b4665379d5be84939fbf97d3416d0fc65f58a8735655c2356e64d3f48"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.5.install-manifest.json",
+      "bytes": 437,
+      "sha256": "aabc83df50a94909e370d2a24ba431237ca7fd79233e1c5f2c6e60630d5280cf"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.5.tgz",
+      "bytes": 18772,
+      "sha256": "7342c1c2e65899d114186e487d1228ca238479767317d6247a165626c172574e"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.5.tgz.sha256",
+      "bytes": 65,
+      "sha256": "4235330118e864a155e28f17c1248e5e6c231cf2f9b63632b052927541fba4c6"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.6.install-manifest.json",
+      "bytes": 437,
+      "sha256": "fc461692ce3818b24145d8c4c4f360964a5bcbcbe6053a4ad25e9a51aefcf3a4"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.6.tgz",
+      "bytes": 29045,
+      "sha256": "a3bd9c485180ca1b23956dda62f7de5a0f9ba4dfd3f5e1c1389d9e5cb3ed53eb"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.6.tgz.sha256",
+      "bytes": 116,
+      "sha256": "d337371715e923dd0bc35a6dd619620bc789ec4add6d413018d14fe8f85414b9"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.7.install-manifest.json",
+      "bytes": 437,
+      "sha256": "df1fdecced66631fcc453203bba016b3b1e43ba16e219f79ec7d7532ab716d08"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.7.tgz",
+      "bytes": 33686,
+      "sha256": "1728a19058403ca2fc16f2daa0751f5f7d24ab195c20c610320ecbcd423e597f"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.7.tgz.sha256",
+      "bytes": 116,
+      "sha256": "291b2944782f3b905ba787714e66edaf02c9c8d3ea8f4c12c571d8944862e18c"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.8.install-manifest.json",
+      "bytes": 437,
+      "sha256": "2822b40ac9bb3451a1d96cdce49c52ce5856430050865a88d56344399979a199"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.8.tgz",
+      "bytes": 38731,
+      "sha256": "25f2cf863cb7ea7a701a8a9118c69ad01b5bb73ddff2158d7a3df8c53ea060d5"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.8.tgz.sha256",
+      "bytes": 116,
+      "sha256": "988244ffc2f868e93bd684044b2bb12e47f7586326d1f8c0540ec9c27514e776"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.9.install-manifest.json",
+      "bytes": 437,
+      "sha256": "5e512f4ad67b639e39bd8bcceb63428e851e0ffb130180b04b5b2fe62e0c5dde"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.9.tgz",
+      "bytes": 40631,
+      "sha256": "8d5f7a53eb8bf76a8be437c09dd10f8329e2fcca00ab49299fe52c271eacf093"
+    },
+    {
+      "path": "artifacts/agntia-ciberseguridad-0.1.0-alpha.9.tgz.sha256",
+      "bytes": 116,
+      "sha256": "5e6bbf98c5756bf44197891dbf69e1df21f88150b44351dcba62fae0aba30f9c"
+    },
+    {
+      "path": "docs/09-contrato-con-agente.md",
+      "bytes": 6937,
+      "sha256": "d2c3e60ab7d1ea3cb98beba892b140489aa47eb2e7d837b82275bb9a331aeaa2"
+    },
+    {
+      "path": "docs/capability-export-c8/ADDENDUM-MT10-CONVERGENCIA-20261211.md",
+      "bytes": 5188,
+      "sha256": "b39c3adb995e1af9de1a5c3daebd84c2e4b34928d3c10cb1717f8e669fcf6588"
+    },
+    {
+      "path": "docs/capability-export-c8/INFORME-SUPERVISOR-PADRE-2026-12-10.md",
+      "bytes": 5458,
+      "sha256": "1bc6ee20769ac4a663d5277dce752a6d907a66710bf208bdaf8e95629b96bc27"
+    },
+    {
+      "path": "docs/capability-export-c8/MT01-AUDITORIA-BASE.md",
+      "bytes": 17309,
+      "sha256": "f7ca326cc005cb8d60740c3bece7aa19bd334ac1a5eb0d7407b6317e02af71c7"
+    },
+    {
+      "path": "docs/capability-export-c8/MT02-INVENTARIO-CAPACIDADES.md",
+      "bytes": 25623,
+      "sha256": "9d8a1a258ad24f8d7be4cea874f7a5a8621ee4621784b17f7991ac5d9ed46436"
+    },
+    {
+      "path": "docs/capability-export-c8/MT03-CORRESPONDENCIA-CONTRACTUAL.md",
+      "bytes": 24120,
+      "sha256": "bbc8d1aed67fb4d7cd503a528af7fc089f9ad4db6fbaf57e7080622877005e1a"
+    },
+    {
+      "path": "docs/capability-export-c8/MT04-ONTOLOGIA-TAXONOMIA-LEXICO.md",
+      "bytes": 29060,
+      "sha256": "17c477125345b24debf2bf6512dea867c051d13425ab32a455af429ef0e14975"
+    },
+    {
+      "path": "docs/capability-export-c8/MT05-CONTRATOS-IO-EFECTOS.md",
+      "bytes": 30295,
+      "sha256": "0cabef0915aa5cd5ba3274cade41728cf93981987063c86f1ff8ef36bbabc2ab"
+    },
+    {
+      "path": "docs/capability-export-c8/MT06-COMPOSICION-CAPACIDADES-SOPS.md",
+      "bytes": 32463,
+      "sha256": "fe631daa1e6a1663b25520e250d6bbbbe8ea079a14325b5048dc3a243fe554ba"
+    },
+    {
+      "path": "docs/capability-export-c8/MT07-GRAFO-ACTIVACION-INSTALACION.md",
+      "bytes": 24341,
+      "sha256": "4b08afecf7f4de12b357d14a462b892b3bf6044c2a40d62e1926c6e11b9cdb90"
+    },
+    {
+      "path": "docs/capability-export-c8/MT08-ADAPTADOR-C8.md",
+      "bytes": 8345,
+      "sha256": "c9e13557e15a430657a1986ec8e52b2289945ecf4636cc991b8cdaceb29020f5"
+    },
+    {
+      "path": "docs/capability-export-c8/MT09-CERTIFICACION-CONSUMIDOR.md",
+      "bytes": 10805,
+      "sha256": "95b1e3fdc3805a2153144cfcdb5f3a9a9601fb46dec7f92f52a1e56dcb724408"
+    },
+    {
+      "path": "docs/capability-export-c8/MT10-HANDOFF-A08-INSTALACION-ACTIVACION-ROLLBACK.md",
+      "bytes": 20499,
+      "sha256": "26e4a0547495efd4c4ebed72be4690815176d5a8c46a8ef8cf3987729c0dc358"
+    },
+    {
+      "path": "docs/capability-export-c8/POST-MT10-REVALIDACION-PADRE-2026-12-11.md",
+      "bytes": 5553,
+      "sha256": "5c1d7b4f324733de22b4dba2aba333971447d57716c2aa10a9e61016fc884227"
+    },
+    {
+      "path": "docs/ethical_hacking/2026-12-28-AUDITORIA-CRUZADA-AGENTE.md",
+      "bytes": 9255,
+      "sha256": "7e75cc718dfbba684e5df81a4b8cd4b4d1589d2a12f826d1f9af54d0e7f8bf3e"
+    },
+    {
+      "path": "docs/ethical_hacking/CAMPANA-3MT-ORDEN-EJECUTIVA.md",
+      "bytes": 2513,
+      "sha256": "d9225da14d1062603b599024bc30f44106100cfdf31626dee90d22b149f6d491"
+    },
+    {
+      "path": "docs/ethical_hacking/CAMPANA-CIERRE-CAPACIDADES-C8.md",
+      "bytes": 10786,
+      "sha256": "05d178c20ed2bbc024a4165cefc21d3fc384f67b17264886a2bd071e72c1dfba"
+    },
+    {
+      "path": "docs/ethical_hacking/CYBER-C8-EJECUCION-2026-12-28.md",
+      "bytes": 13385,
+      "sha256": "ab0df0fe4a876b766bfc6dda0c1e11797c90020966dfc8e4624783dfbdde25ae"
+    },
+    {
+      "path": "docs/ethical_hacking/FREEBUFF-AVANCE-2026-12-28.md",
+      "bytes": 14782,
+      "sha256": "2c32e2b0c4a5ee8b12eb4f186b3e1105ea58da2a93c3396a7a01fce5f493a2d7"
+    },
+    {
+      "path": "docs/ethical_hacking/INVENTARIO-CAPACIDADES-2026-12-29.md",
+      "bytes": 18115,
+      "sha256": "b21be7d3747ed018f79f7993526e31adb54723334b846f9b05d5d87565b88e45"
+    },
+    {
+      "path": "docs/ethical_hacking/MT01-FINAL-ARQUITECTURA.md",
+      "bytes": 2899,
+      "sha256": "e3f8949ce8bea79b29ddd2c0feb80a439a9e4c507ca8e1ca6ca79c1706c9bc8d"
+    },
+    {
+      "path": "docs/ethical_hacking/MT01-INVENTARIO-RECONCILIACION.md",
+      "bytes": 2872,
+      "sha256": "c8529f145792513bd38c181d1ca61deabfc0fbbc3ad741c3744f5a23ad4bc65a"
+    },
+    {
+      "path": "docs/ethical_hacking/MT02-ESPECIFICACION-CAPACIDADES.md",
+      "bytes": 4415,
+      "sha256": "dbf4f1ca838c90225477eab268b6d3515c8833325b3aae897bf28504e5e89d5e"
+    },
+    {
+      "path": "docs/ethical_hacking/MT03-HANDOFF-AGENTE.md",
+      "bytes": 5117,
+      "sha256": "e835b39dbad854ff61f127faa48a81383f09e515969d9f22904ddef322adf57c"
+    },
+    {
+      "path": "docs/ethical_hacking/PENTEST-ADVERSARIAL-LAB-2026-12-30.md",
+      "bytes": 15416,
+      "sha256": "fe9da6cd164567a79b29feb7d56e7fa773f350d2ac719fcba5571903ccb98ee9"
+    },
+    {
+      "path": "docs/ethical_hacking/PENTEST-AUTONOMO-2026-12-29.md",
+      "bytes": 14973,
+      "sha256": "12b8d95711d30084013352639870957f5be6125cf92bd83aaff5286731705f28"
+    },
+    {
+      "path": "docs/ethical_hacking/VALIDACION-OFENSIVA-LAB-2026-12-29.md",
+      "bytes": 10637,
+      "sha256": "62663843afa82a4307ca4790c3a699eeccd40a39484c803edb7cb2b5a3fab116"
+    },
+    {
+      "path": "docs/ethical_hacking/readme.md",
+      "bytes": 7141,
+      "sha256": "d1ac6204998ea1ab717a4753a8c02f91ab7b85da0791fe01cdb73b2e692ec99c"
+    },
+    {
+      "path": "docs/ethical_hacking/recap.md",
+      "bytes": 11785,
+      "sha256": "17be2ea1793a1506dc761d573176deb08032f3d597d5af8c69091c9ec55223a7"
+    },
+    {
+      "path": "docs/integration/AGENTE-INSTALL-HANDOFF-2026-12-03.md",
+      "bytes": 1873,
+      "sha256": "fa134b4cc0987666a377d345a06ce37bc2972d9d1568123b467f2299764a2009"
+    },
+    {
+      "path": "docs/integration/AUDITORIA-INSTALACION-AGENTE-2026-11-18.md",
+      "bytes": 21961,
+      "sha256": "d2b9fabc01d16c0b7102f17cc955f3c92204bb7fd95531a82dbcc3f9cb08bdc5"
+    },
+    {
+      "path": "docs/integration/PATCHSET-AGENTE.md",
+      "bytes": 6980,
+      "sha256": "9a57a554063c31e936a15ca33acd8616476d541594d0605cfc4d69bf26a7e4de"
+    },
+    {
+      "path": "docs/integration/PATCHSETS-2026-11-18.md",
+      "bytes": 9718,
+      "sha256": "552191d3c640b2131b1807073cabd3923d7b670f674deb246a9e2b0f81c4f2d8"
+    },
+    {
+      "path": "docs/integration/server-config.example.json",
+      "bytes": 1051,
+      "sha256": "63f483a513f4c190c72e59321dff25a6766240822a62161968d988bfb455d991"
+    },
+    {
+      "path": "host_bridge.py",
+      "bytes": 5574,
+      "sha256": "702e54f793c51b9ce0d596c99350413b50f6dfa8c3dadd734babfee4e7d523f1"
+    },
+    {
+      "path": "integration/candidate.mjs",
+      "bytes": 7155,
+      "sha256": "c986e123a09ab7c5fb15307c16a9102ab1569b8b03cb71daee8c4436ea485c77"
+    },
+    {
+      "path": "integration/candidate.test.mjs",
+      "bytes": 6430,
+      "sha256": "97950b8c9052f7d9fb36e8369b307d784abf28ff2c24fb7f725174eb521a0c06"
+    },
+    {
+      "path": "integration/consumer.test.mjs",
+      "bytes": 5883,
+      "sha256": "83dde28295538a3665f66b53a9871e9ebd72af84c8156cacac0d9515321f817d"
+    },
+    {
+      "path": "integration/verify-consumer.sh",
+      "bytes": 2348,
+      "sha256": "29b08d523baa4f9706d50c1c4941f79b669f37ef3029c27705116daff2883e1e"
+    },
+    {
+      "path": "sdk/PROVENANCE.json",
+      "bytes": 2566,
+      "sha256": "15e1d91862d2aa2e1e5885e8a629cd7bc60ddca08d98d789c00c49af00ff4471"
+    },
+    {
+      "path": "sdk/README.md",
+      "bytes": 5554,
+      "sha256": "a91a9a4cf72ca589ef687964e610b1b2db1b4642c4f1331cbace212737409b9f"
+    },
+    {
+      "path": "sdk/build-runtime.mjs",
+      "bytes": 1250,
+      "sha256": "88936fc3d07fcb40ded28d4024427d6bffe3e44fc24fef02c1bf965901e16c25"
+    },
+    {
+      "path": "sdk/package-lock.json",
+      "bytes": 1216,
+      "sha256": "0ba6bd560ee4a758e4247e6147f004d769bddf71f1c6acf38954cdc1c3002d46"
+    },
+    {
+      "path": "sdk/package.json",
+      "bytes": 1067,
+      "sha256": "a5c550716046da8963c94c499603abc6a5809e7dbe5160e27e42b9678a3f71f7"
+    },
+    {
+      "path": "sdk/scripts/pack.mjs",
+      "bytes": 2357,
+      "sha256": "ce48e6a5fe21e99df00964ee6424c07856110d16155ac9aa611515cbaa516176"
+    },
+    {
+      "path": "sdk/scripts/provenance.mjs",
+      "bytes": 1986,
+      "sha256": "184be317e3e5435d8d9542a3716414c3fff002967f046124e1c7a0c9b5e1db97"
+    },
+    {
+      "path": "sdk/scripts/verify-consumer.mjs",
+      "bytes": 6800,
+      "sha256": "6a902e668943865e72ede824e9bbe5008d9265cb264fc143057695733da0b3a1"
+    },
+    {
+      "path": "sdk/src/agent-tools.ts",
+      "bytes": 786,
+      "sha256": "295040d1116abc2e2d763a115fd08ae5bfb982ac6564370e8c40c21ecb955d24"
+    },
+    {
+      "path": "sdk/src/capability-package.ts",
+      "bytes": 113871,
+      "sha256": "7022820074ece2d02c12f63c2dcd2a85fa4f700a9da7b125594cb93215a772ac"
+    },
+    {
+      "path": "sdk/src/client.ts",
+      "bytes": 48902,
+      "sha256": "eb42ce88d677c9e66332202de5cda5afebe98407114077e4264b6af881b64645"
+    },
+    {
+      "path": "sdk/src/code-projections.ts",
+      "bytes": 217,
+      "sha256": "e6c159aa02019920534bab340eddebc79d7b0db2345dd313685fb009749cbeba"
+    },
+    {
+      "path": "sdk/src/config-evaluation.ts",
+      "bytes": 3176,
+      "sha256": "7369c9bac2805d13ee11cf9da20b32d8d52314d00e3cba45ea5e153061f9e638"
+    },
+    {
+      "path": "sdk/src/contracts.ts",
+      "bytes": 3905,
+      "sha256": "ecc555e0c34f3f21915f4c0fc77a65d202ba482098cad1b312d115b1a0d49802"
+    },
+    {
+      "path": "sdk/src/hono.ts",
+      "bytes": 1818,
+      "sha256": "3479e9d81bea4b805939cb02b873271981a27cc736f09152bbd34c1c4cb136cd"
+    },
+    {
+      "path": "sdk/src/job-projection.ts",
+      "bytes": 792,
+      "sha256": "f72b5cb6f0770c90679526b9e150677226cd59bd84b70c1cdc4b1deb926a34e9"
+    },
+    {
+      "path": "sdk/src/remediation-projection.ts",
+      "bytes": 1300,
+      "sha256": "92452bc5f1afd64ca72e6fec69db859971e75e63d0a0c9423748389fc49162f5"
+    },
+    {
+      "path": "sdk/src/report-summary.ts",
+      "bytes": 1291,
+      "sha256": "b7acd9be498f701d99ba2e2b58db0ccb31b265744c23a1df27907db11f1dc9e3"
+    },
+    {
+      "path": "sdk/src/retest-projection.ts",
+      "bytes": 927,
+      "sha256": "025d4572efa13b5db8cff11f31feec9abb13dec2cfda00ca009bb6bccfbbd92f"
+    },
+    {
+      "path": "sdk/test/agent-contract.test.mjs",
+      "bytes": 2197,
+      "sha256": "88f21a24a0f0ec034776c7c47a6a40f0e72372990a77938a0eff324ed4714b09"
+    },
+    {
+      "path": "sdk/test/capability-package.test.mjs",
+      "bytes": 26937,
+      "sha256": "9c09b97c2b8d97125c2800f1dfc04f5e3faa74723d314938ebc11a2b62082dbe"
+    },
+    {
+      "path": "sdk/test/client.test.mjs",
+      "bytes": 30157,
+      "sha256": "3f86aca20a80fb3bea9de6ae87bb4bf7115ecab635da30adc145b81c274a0ced"
+    },
+    {
+      "path": "sdk/test/code-correlation.test.mjs",
+      "bytes": 1001,
+      "sha256": "ed0d5f6b488c78b749de533ae2ccb1b07db53c9045d1faed845ea059ed47e9c8"
+    },
+    {
+      "path": "sdk/test/code-exports.test.mjs",
+      "bytes": 402,
+      "sha256": "2712f3ce25526a01d5e62e9934e39788f64eb3dabe478b318df5d0e69da7c7df"
+    },
+    {
+      "path": "sdk/test/code-findings.test.mjs",
+      "bytes": 1083,
+      "sha256": "831f1013c5a5de205296eb127f3574c4154a7062495d4f74dbbdd978eb6d8192"
+    },
+    {
+      "path": "sdk/test/code-job-projection.test.mjs",
+      "bytes": 1070,
+      "sha256": "bf37a315377930d558a1992d6f2cc6042e800008ab83b82846b88c376f29fbf5"
+    },
+    {
+      "path": "sdk/test/code-remediation.test.mjs",
+      "bytes": 1078,
+      "sha256": "61c8cc0192234b7a558c85323a60c81f11e96e702db2a35ad2da508fe098aa89"
+    },
+    {
+      "path": "sdk/test/code-report-summary.test.mjs",
+      "bytes": 999,
+      "sha256": "9b744ff20f34eb19be0d789ab0758b5194ed2cbf2c560780eededdae1ca56419"
+    },
+    {
+      "path": "sdk/test/code-retest.test.mjs",
+      "bytes": 1279,
+      "sha256": "ac54ca5feb5bac50dcc8c5fe823cc137a874d4ddae53d9e85f92fef07fe138b5"
+    },
+    {
+      "path": "sdk/test/config-evaluation.test.mjs",
+      "bytes": 1637,
+      "sha256": "7dc039ae2ba65a1018cd8fff9a16f910a7ca3a7ae9f978cfadb48d0abbf6081c"
+    },
+    {
+      "path": "sdk/test/config-parity.mjs",
+      "bytes": 1463,
+      "sha256": "0d8d971145bfdb8b03639d7894bfe079c51ae13d8c41c0a71fbe34778483d0a5"
+    },
+    {
+      "path": "sdk/test/host-composition.test.mjs",
+      "bytes": 3383,
+      "sha256": "fb00e3221a8f6a6fea72658e15b995b12da7725ef07fb9e68d3ec8d221a73bc2"
+    },
+    {
+      "path": "sdk/test/pack.test.mjs",
+      "bytes": 660,
+      "sha256": "6c4ddb634f1f2fcea20b964e436eacf7cdcc95102ed8b96dc0698fc5f17911d8"
+    },
+    {
+      "path": "sdk/tsconfig.json",
+      "bytes": 256,
+      "sha256": "70c62d39b69ec55eea649b6dd829a7f8ebdf4c3d75b5dd25f33ddd088bb0d9a2"
+    }
+  ]
+}

@@ -9,7 +9,7 @@ from ..errors import reject,not_found
 from ..util import canonical,digest,uid,utcnow
 
 SENSITIVE={'privacy_request','breach'}
-KINDS={'inventory','assessment','control','privacy_request','breach','fraud','incident','containment','remediation'}
+KINDS={'inventory','assessment','control','privacy_request','breach','fraud','incident','containment','remediation','pentest_validation','pentest_lab_run','pentest_decision'}
 class CaseReview(Model):
     expected_revision: StrictInt=Field(ge=0)
     record_hash: Hash

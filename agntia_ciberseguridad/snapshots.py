@@ -170,25 +170,54 @@ class SnapshotStore:
             record=db.execute('SELECT manifest_hash,content_hash,body FROM snapshots WHERE tenant_id=? AND id=?',(tenant,snapshot_id)).fetchone()
             if not record:not_found()
         folder = self.root/tenant/snapshot_id
-        if not folder.is_dir():reject('snapshot_integrity','Snapshot registrado sin contenido recuperable',409)
         try:
-            manifest=json.loads((folder/'manifest.json').read_text(encoding="utf-8"))
+            contents=folder/'content'
+            manifest_path=folder/'manifest.json'
+            if any(p.is_symlink() or not p.is_dir() for p in (self.root,folder.parent,folder,contents)):
+                raise ValueError()
+            info=manifest_path.lstat()
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:raise ValueError()
+            stored=record['body'].encode('utf-8')
+            if info.st_size!=len(stored):raise ValueError()
+            with manifest_path.open('rb') as stream:
+                raw=stream.read(len(stored)+1)
+            if raw!=stored:raise ValueError()
+            manifest=json.loads(raw)
             claimed=manifest.pop('manifest_hash')
             if manifest['tenant_id'] != tenant or manifest['id'] != snapshot_id or digest(manifest) != claimed or claimed != record['manifest_hash'] or manifest['content_hash'] != record['content_hash']:
                 raise ValueError()
-            contents=folder/'content'
-            actual=[]
-            for base,dirs,files in os.walk(contents,followlinks=False):
+            expected={f['path']:(f['bytes'],f['sha256']) for f in manifest['files']}
+            if len(expected)!=len(manifest['files']):raise ValueError()
+            seen=set()
+            def walk_error(error):raise error
+            for base,dirs,files in os.walk(contents,followlinks=False,onerror=walk_error):
                 if any((Path(base)/d).is_symlink() for d in dirs):raise ValueError()
                 for name in files:
                     path=Path(base)/name
-                    if path.is_symlink() or not path.is_file():raise ValueError()
                     relative=path.relative_to(contents).as_posix()
-                    actual.append((relative,path.stat().st_size,hashlib.sha256(path.read_bytes()).hexdigest()))
-            expected=sorted((f['path'],f['bytes'],f['sha256']) for f in manifest['files'])
-            if sorted(actual) != expected or manifest['content_hash'] != digest(manifest['files']):raise ValueError()
+                    if relative not in expected or relative in seen:raise ValueError()
+                    size,checksum=expected[relative]
+                    before=path.lstat()
+                    if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size!=size:
+                        raise ValueError()
+                    hashed=hashlib.sha256();remaining=size
+                    flags=os.O_RDONLY | getattr(os,'O_NOFOLLOW',0) | getattr(os,'O_NONBLOCK',0) | getattr(os,'O_BINARY',0)
+                    fd=os.open(path,flags)
+                    try:
+                        opened=os.fstat(fd)
+                        if not stat.S_ISREG(opened.st_mode) or opened.st_nlink!=1 or _signature(opened)!=_signature(before):
+                            raise ValueError()
+                        while remaining:
+                            chunk=os.read(fd,min(65536,remaining))
+                            if not chunk:raise ValueError()
+                            hashed.update(chunk);remaining-=len(chunk)
+                        if os.read(fd,1) or _signature(os.fstat(fd))!=_signature(opened):raise ValueError()
+                    finally:os.close(fd)
+                    if hashed.hexdigest()!=checksum:raise ValueError()
+                    seen.add(relative)
+            if seen!=set(expected) or manifest['content_hash']!=digest(manifest['files']):raise ValueError()
             manifest['manifest_hash']=claimed
-            if canonical(manifest) != record['body']:raise ValueError()
-            return manifest, contents
+            if canonical(manifest)!=record['body']:raise ValueError()
+            return manifest,contents
         except (OSError,ValueError,KeyError,TypeError):
-            reject('snapshot_integrity', 'Snapshot ausente o alterado', 409)
+            reject('snapshot_integrity','Snapshot ausente o alterado',409)

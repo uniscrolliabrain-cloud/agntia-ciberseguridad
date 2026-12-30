@@ -1,0 +1,62 @@
+e79f551 2026-12-30 feat(pentest): add adversarial synthetic lab catalog, runs and coverage
+e35b412 2026-12-29 chore(c8): add alpha.9 install manifest, handoff and docs
+8d23b7b 2026-12-29 feat(pentest): export lab validation capabilities as C8 alpha.9
+3a261e5 2026-12-29 feat(pentest): validacion ofensiva controlada en laboratorio sintetico
+4764457 2026-12-29 chore(c8): add alpha.8 manifest, handoff and docs
+bbecbe1 2026-12-29 feat(pentest): add LLM planner boundary and C8 alpha.8 export
+fc12fe1 2026-12-29 feat(pentest): add autonomous static campaign engine and inventory
+e703344 2026-12-29 docs(handoff): package Claudes Agente handoff in a dedicated folder
+c25a433 2026-12-28 docs(c8): record alpha.7 expansion and artifact evidence
+1c62133 2026-12-28 feat(c8): expand capability package to 32 governed capabilities
+9329877 2026-12-28 docs(c8): record freebuff campaign reconciliation and alpha.6 evidence
+afb961f 2026-12-28 feat(c8): expand capability package to 22 governed capabilities
+f81f21c 2026-12-28 merge(code-c04): add read-only CODE projections and correlation binding
+78ad335 2026-12-28 merge(procedural-convergence): add pure presentation guard and procedural catalog
+0c69773 2026-12-28 merge(dogfooding-02): add digest-gated consumer verification and host composition coverage
+dbbd5f8 2026-12-28 merge(capability-export): include post-MT10 revalidation docs
+c52a251 2026-12-28 merge(production-closure): reconcile MT01-MT04 and capability-export with cyber-c8
+207ab68 2026-12-28 docs(cyber-c8): record execution evidence, blockers and Agente handoff
+2c4ffd5 2026-12-28 feat(cyber-c8): expose existing middleware capabilities through C8 package
+8877b1a 2026-12-15 test(ag01): executable host composition contract and revocation/cancellation negatives
+ca0535c 2026-12-15 test(ag01): exercise positive and negative tarball digest gate in CI
+7934081 2026-12-15 fix(ag01): verify expected artifact digest before isolated consumption
+acdda11 2026-12-15 ci(ag01): enable existing SDK evidence gate for DOGFOODING-02
+271a0e9 2026-12-11 docs(capability-export): revalidate MT10 against updated parent and confirm seven CI workflows [skip ci]
+db53d13 2026-12-11 docs(capability-export): reconcile MT10 with current parent convergence and confirm seven CI runs [skip ci]
+1eff021 2026-12-10 fix(production-closure): MT04 snapshot and observed data integrity
+68f1ce2 2026-12-10 fix(production-closure): keep Windows smoke distinct from unverified OCI probe
+88cf16d 2026-12-10 fix(production-closure): MT03 scanner cache boundary and Node22 pack regression
+128dab0 2026-12-10 fix(production-closure): MT02 Linux preflight and Node22 live contract compatibility
+9371831 2026-12-10 fix(production-closure): use single-slash branch naming for connector
+d72c777 2026-12-10 feat(production-closure): MT01 cumulative baseline and evidence ledger
+05d75e2 2026-12-10 docs(capability-export): confirm MT10 C8 synthetic retest 26 passing executions [skip ci]
+9d550d6 2026-12-10 docs(capability-export): MT10 handoff A08 installation, activation, evidence and rollback [skip ci]
+688794e 2026-12-10 fix(capability-export): transform original TypeScript constructor properties in consumer
+d1d8f2f 2026-12-10 docs(capability-export): MT09 verified SDK evidence and pending original C8 consumer [skip ci]
+1ce8fa2 2026-12-10 test(capability-export): verify pinned original C8 and both SDK versions in synthetic consumer
+e134b24 2026-12-10 feat(capability-export): MT08 source-only C8 candidate and claim transport tests
+09cd625 2026-12-10 docs(capability-export): MT07 activation gates, dependency DAG and installation sequence
+c783774 2026-12-10 docs(capability-export): MT06 compose governed capability candidates and SOP designs
+2174214 2026-12-10 docs(capability-export): MT05 native IO, effects, permission and retry boundaries
+b88f0b2 2026-12-10 docs(capability-export): MT04 semantic lexicon and taxonomy crosswalk
+a68a022 2026-12-10 docs(capability-export): MT03 map existing C7/C8 and governed execution boundaries
+33c60fd 2026-12-10 docs(capability-export): parent supervisor report (informative, 2026-12-10)
+a7b3601 2026-12-10 docs(capability-export): MT02 granular inventory and candidate capability boundaries
+c3e6400 2026-12-10 docs(capability-export): MT01 audit deterministic middleware and C8 boundary
+dc065aa 2026-12-04 MT02 add defensive procedural catalog and pure semantic presentation guard
+10d71d8 2026-12-01 docs(code): freeze C04 integration candidate and explicit certification gates
+2a8daee 2026-12-01 test(sdk): verify public CODE package exports
+f8a2b58 2026-12-01 feat(sdk): expose CODE projections via dedicated package subpath
+9d40f9c 2026-12-01 feat(code): consolidate read-only projection exports
+5d48121 2026-12-01 test(code): reject mismatched retest provenance
+7bc38f5 2026-12-01 feat(code): bind fixture retest results to candidate and source snapshot
+f7e085d 2026-12-01 test(code): fixture remediation never grants execution or verified fix
+dff7dca 2026-12-01 feat(code): expose lab remediation references without execution authority
+529997a 2026-12-01 test(code): preserve unknown risk and reject inconsistent findings
+8e7737b 2026-12-01 feat(code): preserve validated middleware risk metadata in findings
+eee954e 2026-12-01 test(code): cover every job state and scope rejection
+ec76887 2026-12-01 feat(code): preserve job lifecycle and reconciliation in projections
+36dcf96 2026-12-01 test(code): preserve incomplete report coverage and tenant scope
+ff84db0 2026-12-01 feat(code): project bounded report coverage and evidence references
+e9312e0 2026-12-01 test(sdk): verify host correlation propagation and validation
+9fa69ea 2026-12-01 feat(sdk): accept validated host correlation on scoped client

@@ -110,3 +110,39 @@ class SnapshotTests(unittest.TestCase):
         with self.f.service.db.transaction() as db:db.execute('DELETE FROM snapshots WHERE id=?',(manifest['id'],))
         with self.assertRaises(DomainError) as error:self.store.verify(self.actor,'tenantA',manifest['id'])
         self.assertEqual(error.exception.status,404)
+
+    def test_empty_snapshot_requires_real_content_directory(self):
+        manifest=self.acquire()
+        folder=self.store.root/'tenantA'/manifest['id']/'content'
+        folder.rmdir()
+        with self.assertRaises(DomainError) as error:self.store.verify(self.actor,'tenantA',manifest['id'])
+        self.assertEqual(error.exception.code,'snapshot_integrity')
+
+    def test_snapshot_rejects_replaced_content_directory_and_hardlink(self):
+        (self.f.repo/'file').write_text('original')
+        manifest=self.acquire();folder=self.store.root/'tenantA'/manifest['id']/'content'
+        real=folder.with_name('moved-content');folder.rename(real)
+        folder.symlink_to(real,target_is_directory=True)
+        try:
+            with self.assertRaises(DomainError):self.store.verify(self.actor,'tenantA',manifest['id'])
+        finally:
+            folder.unlink();real.rename(folder)
+        outside=self.f.root/'same-bytes'
+        outside.write_text('original')
+        folder.chmod(0o700);(folder/'file').unlink();os.link(outside,folder/'file')
+        with self.assertRaises(DomainError) as error:self.store.verify(self.actor,'tenantA',manifest['id'])
+        self.assertEqual(error.exception.code,'snapshot_integrity')
+        self.assertEqual(outside.read_text(),'original')
+
+    def test_snapshot_rejects_manifest_symlink_and_extra_content(self):
+        (self.f.repo/'file').write_text('original')
+        manifest=self.acquire();folder=self.store.root/'tenantA'/manifest['id']
+        path=folder/'manifest.json';outside=self.f.root/'manifest-copy'
+        path.rename(outside);path.symlink_to(outside)
+        try:
+            with self.assertRaises(DomainError):self.store.verify(self.actor,'tenantA',manifest['id'])
+        finally:
+            path.unlink();outside.rename(path)
+        contents=folder/'content';contents.chmod(0o700)
+        (contents/'extra').write_text('extra')
+        with self.assertRaises(DomainError):self.store.verify(self.actor,'tenantA',manifest['id'])
